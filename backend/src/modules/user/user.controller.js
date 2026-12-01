@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken"
 import User from "./user.model.js"
+import mongoose from "mongoose"
 import OrganisationRequest from "../organisationRequest/organisationRequest.model.js"
 import Organisation from "../organisation/organisation.model.js"
 import RevenueTransaction from "../revenue/revenue.model.js"
@@ -141,3 +142,218 @@ export const getDashboardStats = async (req, res) => {
     }
 }
 
+export const getAllOrganisations = async (req, res) => {
+    try {
+        const { status, page = 1, limit = 10 } = req.query
+
+        const filter = {}
+
+        if (status) {
+            if (!["active", "inactive"].includes(status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid organisation status"
+                })
+            }
+
+            filter.status = status
+        }
+
+        const currentPage = Math.max(1, Number(page))
+        const pageLimit = Math.min(50, Math.max(1, Number(limit)))
+        const skip = (currentPage - 1) * pageLimit
+
+        const organisations = await Organisation.find(filter)
+            .select("-citizenCodeHash -staffCodeHash")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(pageLimit)
+
+        const totalOrganisations = await Organisation.countDocuments(filter)
+
+        return res.status(200).json({
+            success: true,
+            totalOrganisations,
+            currentPage,
+            totalPages: Math.ceil(totalOrganisations / pageLimit),
+            organisations
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch organisations"
+        })
+    }
+}
+
+export const getOrganisationById = async (req, res) => {
+    try {
+        const { id } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid organisation ID"
+            })
+        }
+
+        const organisation = await Organisation.findById(id)
+            .select("-citizenCodeHash -staffCodeHash")
+
+        if (!organisation) {
+            return res.status(404).json({
+                success: false,
+                message: "Organisation not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            organisation
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch organisation"
+        })
+    }
+}
+
+export const updateOrganisationStatus = async (req, res) => {
+    try {
+        const { id } = req.params
+        const { status } = req.body
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid organisation ID"
+            })
+        }
+
+        if (!["active", "inactive"].includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid organisation status"
+            })
+        }
+
+        const organisation = await Organisation.findByIdAndUpdate(
+            id,
+            { $set: { status } },
+            { new: true, runValidators: true }
+        ).select("-citizenCodeHash -staffCodeHash")
+
+        if (!organisation) {
+            return res.status(404).json({
+                success: false,
+                message: "Organisation not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `Organisation ${status === "active" ? "activated" : "deactivated"} successfully`,
+            organisation
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update organisation status"
+        })
+    }
+}
+
+export const getRevenueStats = async (req, res) => {
+    try {
+        const revenue = await RevenueTransaction.aggregate([
+            {
+                $match: {
+                    status: "credited"
+                }
+            },
+            {
+                $group: {
+                    _id: null,
+                    totalRevenue: {
+                        $sum: "$amount"
+                    },
+                    totalTransactions: {
+                        $sum: 1
+                    },
+                    averageRevenue: {
+                        $avg: "$amount"
+                    }
+                }
+            }
+        ])
+
+        const stats = revenue.length > 0
+            ? revenue[0]
+            : {
+                totalRevenue: 0,
+                totalTransactions: 0,
+                averageRevenue: 0
+            }
+
+        return res.status(200).json({
+            success: true,
+            stats: {
+                totalRevenue: stats.totalRevenue,
+                totalTransactions: stats.totalTransactions,
+                averageRevenue: stats.averageRevenue
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch revenue statistics"
+        })
+    }
+}
+
+export const getRevenueTransactions = async (req, res) => {
+    try {
+        const { page = 1, limit = 10 } = req.query
+
+        const currentPage = Math.max(1, Number(page))
+        const pageLimit = Math.min(50, Math.max(1, Number(limit)))
+        const skip = (currentPage - 1) * pageLimit
+
+        const transactions = await RevenueTransaction.find()
+            .populate("organisation", "name type")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(pageLimit)
+
+        const totalTransactions = await RevenueTransaction.countDocuments()
+
+        return res.status(200).json({
+            success: true,
+            totalTransactions,
+            currentPage,
+            totalPages: Math.ceil(totalTransactions / pageLimit),
+            transactions
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch revenue transactions"
+        })
+    }
+}

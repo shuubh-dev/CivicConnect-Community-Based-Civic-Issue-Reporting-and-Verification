@@ -1,13 +1,18 @@
 import { Router } from "express"
 import { verifyAdmin } from "./user.middleware.js"
-import { getAdmin, adminLogin, adminLogout, getDashboardStats } from "./user.controller.js"
+import * as userController from "./user.controller.js"
 
 const router = Router()
 
-router.get("/admin/me", verifyAdmin, getAdmin)
-router.post("/admin/login", adminLogin)
-router.post("/admin/logout", verifyAdmin, adminLogout)
+router.get("/admin/me", verifyAdmin, userController.getAdmin)
+router.post("/admin/login", userController.adminLogin)
+router.post("/admin/logout", verifyAdmin, userController.adminLogout)
 
-router.get("/admin/dashboard/stats", verifyAdmin, getDashboardStats)
+router.get("/admin/dashboard/stats", verifyAdmin, userController.getDashboardStats)
+router.get("/admin/organisations", verifyAdmin, userController.getAllOrganisations)
+router.get("/admin/organisations/:id", verifyAdmin, userController.getOrganisationById)
+router.patch("/admin/organisations/:id/status", verifyAdmin, userController.updateOrganisationStatus)
+router.get("/admin/revenue/stats", verifyAdmin, userController.getRevenueStats)
+router.get("/admin/revenue/transactions", verifyAdmin, userController.getRevenueTransactions)
 
 export default router
