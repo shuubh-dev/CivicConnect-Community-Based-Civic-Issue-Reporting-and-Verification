@@ -101,10 +101,9 @@ const OrganisationApplicationForm = () => {
             <div className="mx-auto max-w-3xl">
 
                 <header className="mb-10">
-                    <p className="mb-3 text-lg font-semibold tracking-wider text-emerald-500">
-                        CIVICCONNECT
-                    </p>
-
+                    <div className="mb-3 text-xl font-semibold tracking-tight">
+                        civic<span className="text-emerald-500">Connect</span>
+                    </div>
                     <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                         Organisation Application
                     </h1>
