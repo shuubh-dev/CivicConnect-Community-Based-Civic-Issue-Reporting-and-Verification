@@ -1,9 +1,9 @@
-
 import { useState } from "react"
 import OrganisationDetails from "./OrganisationDetails"
 import HeadDetails from "./HeadDetails"
 import SubscriptionAgreement from "./SubscriptionAgreement"
 import ApplicationSuccess from "./ApplicationSuccess"
+import { submitOrganisationRequest } from "../../api/organisationRequest.api"
 
 const OrganisationApplicationForm = () => {
     const [formData, setFormData] = useState({
@@ -26,6 +26,8 @@ const OrganisationApplicationForm = () => {
     const [authorisation, setAuthorisation] = useState(false)
     const [submitted, setSubmitted] = useState(false)
     const [typeError, setTypeError] = useState(false)
+    const [loading, setLoading] = useState(false)
+    const [submitError, setSubmitError] = useState("")
 
     const handleOrganisationChange = (e) => {
         const { name, value } = e.target
@@ -64,7 +66,7 @@ const OrganisationApplicationForm = () => {
         }))
     }
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault()
 
         if (!formData.organisationType) {
@@ -72,16 +74,22 @@ const OrganisationApplicationForm = () => {
             return
         }
 
-        const applicationData = {
-            ...formData,
-            feeAgreement,
-            authorisation
+        setLoading(true)
+        setSubmitError("")
+
+        try {
+            await submitOrganisationRequest(formData)
+
+            setSubmitted(true)
+
+        } catch (error) {
+            setSubmitError(
+                error.response?.data?.message ||
+                "Failed to submit application. Please try again."
+            )
+        } finally {
+            setLoading(false)
         }
-
-        console.log("Organisation Application Submitted:")
-        console.log(applicationData)
-
-        setSubmitted(true)
     }
 
     if (submitted) {
@@ -133,6 +141,12 @@ const OrganisationApplicationForm = () => {
                         setAuthorisation={setAuthorisation}
                     />
 
+                    {submitError && (
+                        <p className="text-sm text-red-500">
+                            {submitError}
+                        </p>
+                    )}
+
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
                         <p className="text-xs text-neutral-500">
@@ -141,9 +155,10 @@ const OrganisationApplicationForm = () => {
 
                         <button
                             type="submit"
-                            className="rounded-lg bg-emerald-500 px-7 py-3.5 text-sm font-semibold text-black transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-black"
+                            disabled={loading}
+                            className="rounded-lg bg-emerald-500 px-7 py-3.5 text-sm font-semibold text-black transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 focus:ring-offset-black disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            Submit application →
+                            {loading ? "Submitting..." : "Submit application →"}
                         </button>
 
                     </div>

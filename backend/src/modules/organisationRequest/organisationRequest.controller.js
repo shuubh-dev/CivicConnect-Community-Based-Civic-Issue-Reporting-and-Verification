@@ -1,5 +1,10 @@
-import OrganisationRequest from "./organisationRequest.model.js"
 import mongoose from "mongoose"
+import OrganisationRequest from "./organisationRequest.model.js"
+import Organisation from "../organisation/organisation.model.js"
+import RevenueTransaction from "../revenue/revenue.model.js"
+import generateCode from "../../common/utils/generateCode.js"
+import hashCode from "../../common/utils/hashCode.js"
+import sendEmail from "../../common/utils/sendEmail.js"
 
 export const getAllRequests = async (req, res) => {
     try {
@@ -120,6 +125,203 @@ export const rejectRequest = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Failed to reject organisation request"
+        })
+    }
+}
+
+export const acceptRequest = async (req, res) => {
+    const session = await mongoose.startSession()
+
+    let organisation
+    let citizenCode
+    let staffCode
+
+    try {
+        const { id } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid request ID"
+            })
+        }
+
+        const request = await OrganisationRequest.findById(id)
+
+        if (!request) {
+            return res.status(404).json({
+                success: false,
+                message: "Organisation request not found"
+            })
+        }
+
+        if (request.status !== "pending") {
+            return res.status(400).json({
+                success: false,
+                message: "Request has already been reviewed"
+            })
+        }
+
+        citizenCode = generateCode()
+        staffCode = generateCode()
+
+        const citizenCodeHash = hashCode(citizenCode)
+        const staffCodeHash = hashCode(staffCode)
+
+        await session.withTransaction(async () => {
+            const organisationData = new Organisation({
+                name: request.organisationName,
+                type: request.organisationType,
+                address: request.address,
+                headDetails: request.headDetails,
+                request: request._id,
+                citizenCodeHash,
+                staffCodeHash,
+                approvedBy: req.user._id
+            })
+
+            await organisationData.save({ session })
+
+            const revenueTransaction = new RevenueTransaction({
+                organisation: organisationData._id,
+                request: request._id,
+                amount: 15000
+            })
+
+            await revenueTransaction.save({ session })
+
+            const updatedRequest = await OrganisationRequest.findOneAndUpdate(
+                {
+                    _id: id,
+                    status: "pending"
+                },
+                {
+                    $set: { status: "accepted" }
+                },
+                {
+                    new: true,
+                    session
+                }
+            )
+
+            if (!updatedRequest) {
+                throw new Error("Request has already been reviewed")
+            }
+
+            organisation = organisationData
+        })
+
+        let emailSent = true
+
+        try {
+            await sendEmail(
+                request.headDetails.email,
+                "CivicConnect - Organisation Approved",
+                `
+                    <h2>Congratulations! Your organisation has been approved.</h2>
+
+                    <p>Your organisation <strong>${request.organisationName}</strong>
+                    has been approved on CivicConnect.</p>
+
+                    <p><strong>Organisation ID:</strong> ${organisation._id}</p>
+
+                    <p><strong>Citizen Registration Code:</strong> ${citizenCode}</p>
+
+                    <p><strong>Staff Registration Code:</strong> ${staffCode}</p>
+
+                    <p>Please keep these codes secure. They will be required
+                    during registration.</p>
+                `
+            )
+        } catch (emailError) {
+            emailSent = false
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Organisation request accepted successfully",
+            emailSent,
+            organisation
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to accept organisation request"
+        })
+
+    } finally {
+        await session.endSession()
+    }
+}
+
+export const submitRequest = async (req, res) => {
+    try {
+        const {
+            organisationName,
+            organisationType,
+            address,
+            headDetails
+        } = req.body
+
+        if (
+            !organisationName?.trim() ||
+            !organisationType ||
+            !address?.street?.trim() ||
+            !address?.city?.trim() ||
+            !address?.state?.trim() ||
+            !address?.pincode?.trim() ||
+            !headDetails?.name?.trim() ||
+            !headDetails?.email?.trim() ||
+            !headDetails?.phone?.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "All fields are required"
+            })
+        }
+
+        const existingRequest = await OrganisationRequest.findOne({
+            organisationName: organisationName.trim(),
+            "address.city": address.city.trim(),
+            status: { $in: ["pending", "accepted"] }
+        })
+
+        if (existingRequest) {
+            return res.status(409).json({
+                success: false,
+                message: "An application for this organisation already exists"
+            })
+        }
+
+        const request = await OrganisationRequest.create({
+            organisationName,
+            organisationType,
+            address,
+            headDetails
+        })
+
+        return res.status(201).json({
+            success: true,
+            message: "Organisation application submitted successfully",
+            request
+        })
+
+    } catch (error) {
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            })
+        }
+
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to submit organisation application"
         })
     }
 }

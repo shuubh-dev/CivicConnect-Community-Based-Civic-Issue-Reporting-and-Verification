@@ -1,5 +1,8 @@
 import jwt from "jsonwebtoken"
 import User from "./user.model.js"
+import OrganisationRequest from "../organisationRequest/organisationRequest.model.js"
+import Organisation from "../organisation/organisation.model.js"
+import RevenueTransaction from "../revenue/revenue.model.js"
 
 export const adminLogin = async (req, res) => {
     try {
@@ -91,3 +94,50 @@ export const adminLogout = (req, res) => {
         message: "Admin logged out successfully"
     })
 }
+
+
+export const getDashboardStats = async (req, res) => {
+    try {
+        const totalOrganisations = await Organisation.countDocuments()
+
+        const pendingRequests = await OrganisationRequest.countDocuments({ status: "pending" })
+
+        const acceptedRequests = await OrganisationRequest.countDocuments({ status: "accepted" })
+
+        const rejectedRequests = await OrganisationRequest.countDocuments({ status: "rejected" })
+
+        const revenue = await RevenueTransaction.aggregate([
+            {
+                $match: { status: "credited" }
+            },
+            {
+                $group: {
+                    _id: null,
+                    totalRevenue: { $sum: "$amount" }
+                }
+            }
+        ])
+
+        const totalRevenue = revenue.length > 0 ? revenue[0].totalRevenue : 0
+
+        return res.status(200).json({
+            success: true,
+            stats: {
+                totalOrganisations,
+                pendingRequests,
+                acceptedRequests,
+                rejectedRequests,
+                totalRevenue
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch dashboard statistics"
+        })
+    }
+}
+
