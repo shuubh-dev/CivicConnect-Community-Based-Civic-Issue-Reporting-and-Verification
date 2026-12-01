@@ -1,7 +1,7 @@
 import "dotenv/config"
 import mongoose from "mongoose"
 import connectDB from "../common/config/db.js"
-import User from "../modules/users/user.model.js"
+import User from "../modules/user/user.model.js"
 
 const createAdmin = async () => {
     try {

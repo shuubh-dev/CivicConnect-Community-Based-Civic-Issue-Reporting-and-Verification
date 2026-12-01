@@ -21,6 +21,14 @@ civicConnect/
 │   │
 │   ├── src/
 │   │   ├── assets/
+|   |   |--components/
+│   │   │    └── subscription/
+│   │   │        ├── ApplicationSuccess.jsx
+│   │   │        ├── HeadDetails.jsx
+│   │   │        ├── OrganisationDetails.jsx
+│   │   │        ├── SubscriptionAgreement.jsx
+│   │   │        └── OrganisationApplicationForm.jsx
+│   │   │
 │   │   ├── App.css
 │   │   ├── App.jsx
 │   │   ├── index.css
