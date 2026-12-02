@@ -55,6 +55,8 @@ civicConnect/
 │   │   │   ├── admin/
 │   │   │   │   ├── AdminNavbar.jsx
 │   │   │   │   └── AdminProtectedRoute.jsx
+│   │   │   ├── head/
+│   │   │   │   └── HeadProtectedRoute.jsx
 │   │   │   └── subscription/
 │   │   │       ├── ApplicationSuccess.jsx
 │   │   │       ├── BoundaryVerification.jsx
@@ -63,8 +65,12 @@ civicConnect/
 │   │   │       ├── OrganisationDetails.jsx
 │   │   │       └── SubscriptionAgreement.jsx
 │   │   ├── layouts/
-│   │   │   └── AdminLayout.jsx
+│   │   │   ├── AdminLayout.jsx
+│   │   │   └── HeadLayout.jsx
 │   │   ├── pages/
+│   │   │   ├── auth/
+│   │   │   │   ├── Login.jsx
+│   │   │   │   └── Register.jsx
 │   │   │   ├── admin/
 │   │   │   │   ├── AdminLogin.jsx
 │   │   │   │   ├── Dashboard.jsx
@@ -74,6 +80,8 @@ civicConnect/
 │   │   │   │   ├── RequestDetails.jsx
 │   │   │   │   ├── Requests.jsx
 │   │   │   │   └── Revenue.jsx
+│   │   │   ├── head/
+│   │   │   │   └── Dashboard.jsx
 │   │   │   ├── Home.jsx
 │   │   │   └── Subscription.jsx
 │   │   ├── App.jsx

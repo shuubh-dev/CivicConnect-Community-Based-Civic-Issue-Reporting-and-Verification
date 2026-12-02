@@ -15,6 +15,11 @@ import Login from "./pages/auth/Login"
 import HeadDashboard from "./pages/head/Dashboard"
 import Register from "./pages/auth/Register"
 import HeadProtectedRoute from "./components/head/HeadProtectedRoute"
+import HeadLayout from "./layouts/HeadLayout"
+// import Authorities from "./pages/head/Authorities"
+// import Complaints from "./pages/head/Complaints"
+// import Performance from "./pages/head/Performance"
+// import Reports from "./pages/head/Reports"
 
 function App() {
     return (
@@ -26,13 +31,19 @@ function App() {
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
                     <Route
-                        path="/head/dashboard"
+                        path="/head"
                         element={
                             <HeadProtectedRoute>
-                                <HeadDashboard />
+                                <HeadLayout />
                             </HeadProtectedRoute>
                         }
-                    />
+                    >
+                        <Route path="dashboard" element={<HeadDashboard />} />
+                        {/* <Route path="authorities" element={<Authorities />} />
+                        <Route path="complaints" element={<Complaints />} />
+                        <Route path="performance" element={<Performance />} />
+                        <Route path="reports" element={<Reports />} /> */}
+                    </Route>
                     <Route path="/admin/login" element={<AdminLogin />} />
 
                     <Route
