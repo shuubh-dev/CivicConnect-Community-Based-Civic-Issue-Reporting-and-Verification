@@ -4,6 +4,7 @@ import cors from "cors"
 
 import authRoutes from "./modules/user/user.routes.js"
 import organisationRequestRoutes from "./modules/organisationRequest/organisationRequest.routes.js"
+import authorityRoutes from "./modules/authority/authority.routes.js"
 
 const app = express();
 
@@ -21,5 +22,6 @@ app.use(cors({
 app.use("/api/auth", authRoutes)
 app.use("/api/admin/requests", organisationRequestRoutes)
 app.use("/api/organisation-requests", organisationRequestRoutes)
+app.use("/api/head/authorities", authorityRoutes)
 
 export default app;

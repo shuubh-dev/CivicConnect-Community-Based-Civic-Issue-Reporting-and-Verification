@@ -724,3 +724,219 @@ export const verifyHeadDetails = async (req, res) => {
         })
     }
 }
+
+
+export const verifySupervisorInvitation = async (req, res) => {
+    try {
+        const { token } = req.body || {}
+
+        if (!token) {
+            return res.status(400).json({
+                success: false,
+                message: "Invitation token is required"
+            })
+        }
+
+        const supervisor = await User.findOne({
+            invitationTokenHash: hashCode(token),
+            invitationExpiresAt: { $gt: new Date() },
+            organisationRole: "authority",
+            status: "pending"
+        })
+            .select("+invitationTokenHash +invitationExpiresAt")
+            .populate("organisation", "name status")
+            .populate("authority", "name status supervisor")
+
+        if (
+            !supervisor ||
+            !supervisor.organisation ||
+            supervisor.organisation.status !== "active" ||
+            !supervisor.authority ||
+            supervisor.authority.status !== "active" ||
+            String(supervisor.authority.supervisor) !== String(supervisor._id)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invitation is invalid or expired"
+            })
+        }
+
+        const verificationToken = jwt.sign(
+            {
+                id: supervisor._id,
+                purpose: "supervisor-registration"
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "10m" }
+        )
+
+        return res.status(200).json({
+            success: true,
+            message: "Invitation verified successfully",
+            verificationToken,
+            supervisor: {
+                name: supervisor.name,
+                email: supervisor.email,
+                organisation: supervisor.organisation.name,
+                authority: supervisor.authority.name
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to verify supervisor invitation"
+        })
+    }
+}
+
+export const registerSupervisor = async (req, res) => {
+    const session = await mongoose.startSession()
+
+    try {
+        const { verificationToken, password, confirmPassword } = req.body || {}
+
+        if (!verificationToken || !password || !confirmPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Verification token, password and confirm password are required"
+            })
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 8 characters"
+            })
+        }
+
+        if (password !== confirmPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Passwords do not match"
+            })
+        }
+
+        let decoded
+
+        try {
+            decoded = jwt.verify(
+                verificationToken,
+                process.env.JWT_SECRET
+            )
+        } catch {
+            return res.status(401).json({
+                success: false,
+                message: "Verification token is invalid or expired"
+            })
+        }
+
+        if (decoded.purpose !== "supervisor-registration") {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid verification token"
+            })
+        }
+
+        let registeredSupervisor
+
+        await session.withTransaction(async () => {
+            const supervisor = await User.findOne({
+                _id: decoded.id,
+                organisationRole: "authority",
+                status: "pending",
+                invitationExpiresAt: { $gt: new Date() }
+            })
+                .select("+invitationTokenHash +invitationExpiresAt")
+                .session(session)
+
+            if (!supervisor || !supervisor.invitationTokenHash) {
+                const error = new Error(
+                    "Invitation is invalid, expired or already used"
+                )
+                error.statusCode = 400
+                throw error
+            }
+
+            const organisation = await Organisation.findOne({
+                _id: supervisor.organisation,
+                status: "active"
+            }).session(session)
+
+            if (!organisation) {
+                const error = new Error("Organisation is inactive")
+                error.statusCode = 403
+                throw error
+            }
+
+            const authority = await mongoose.model("Authority").findOne({
+                _id: supervisor.authority,
+                organisation: supervisor.organisation,
+                supervisor: supervisor._id,
+                status: "active"
+            }).session(session)
+
+            if (!authority) {
+                const error = new Error(
+                    "Supervisor is no longer assigned to this authority"
+                )
+                error.statusCode = 403
+                throw error
+            }
+
+            supervisor.password = password
+            supervisor.status = "active"
+            supervisor.invitationTokenHash = null
+            supervisor.invitationExpiresAt = null
+
+            await supervisor.save({ session })
+
+            registeredSupervisor = supervisor
+        })
+
+        const userToken = jwt.sign(
+            {
+                id: registeredSupervisor._id,
+                role: registeredSupervisor.organisationRole,
+                organisation: registeredSupervisor.organisation
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "24h" }
+        )
+
+        res.cookie("userToken", userToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 24 * 60 * 60 * 1000
+        })
+
+        return res.status(201).json({
+            success: true,
+            message: "Supervisor account created successfully",
+            user: {
+                id: registeredSupervisor._id,
+                name: registeredSupervisor.name,
+                email: registeredSupervisor.email,
+                organisation: registeredSupervisor.organisation,
+                authority: registeredSupervisor.authority,
+                organisationRole: registeredSupervisor.organisationRole
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : "Supervisor registration failed"
+        })
+
+    } finally {
+        await session.endSession()
+    }
+}

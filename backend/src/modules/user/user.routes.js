@@ -21,6 +21,8 @@ router.get("/head/me", verifyHead, userController.getHead)
 router.post("/head/logout", verifyHead, userController.headLogout)
 
 router.post("/head/verify-details", userController.verifyHeadDetails)
+router.post("/supervisor/verify-invitation", userController.verifySupervisorInvitation)
 
+router.post("/supervisor/register", userController.registerSupervisor)
 
 export default router

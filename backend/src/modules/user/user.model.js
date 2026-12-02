@@ -24,7 +24,10 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: function () {
             return this.platformRole === "admin" ||
-                ["head", "authority"].includes(this.organisationRole)
+                (
+                    ["head", "authority"].includes(this.organisationRole) &&
+                    this.status === "active"
+                )
         },
         minlength: 8,
         select: false
@@ -33,6 +36,11 @@ const userSchema = new mongoose.Schema({
         type: String,
         enum: ["admin", "user"],
         default: "user"
+    },
+    authority: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Authority",
+        default: null
     },
     organisation: {
         type: mongoose.Schema.Types.ObjectId,
@@ -47,6 +55,16 @@ const userSchema = new mongoose.Schema({
         type: String,
         enum: ["pending", "active", "suspended"],
         default: "active"
+    },
+    invitationTokenHash: {
+        type: String,
+        default: null,
+        select: false
+    },
+    invitationExpiresAt: {
+        type: Date,
+        default: null,
+        select: false
     }
 }, { timestamps: true })
 
