@@ -13,6 +13,8 @@ import OrganisationDetails from "./pages/admin/OrganisationDetails"
 import Profile from "./pages/admin/Profile"
 import Login from "./pages/auth/Login"
 import HeadDashboard from "./pages/head/Dashboard"
+import Register from "./pages/auth/Register"
+import HeadProtectedRoute from "./components/head/HeadProtectedRoute"
 
 function App() {
     return (
@@ -22,7 +24,15 @@ function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/subscription" element={<Subscription />} />
                     <Route path="/login" element={<Login />} />
-                    <Route path="/head/dashboard" element={<HeadDashboard />} />
+                    <Route path="/register" element={<Register />} />
+                    <Route
+                        path="/head/dashboard"
+                        element={
+                            <HeadProtectedRoute>
+                                <HeadDashboard />
+                            </HeadProtectedRoute>
+                        }
+                    />
                     <Route path="/admin/login" element={<AdminLogin />} />
 
                     <Route

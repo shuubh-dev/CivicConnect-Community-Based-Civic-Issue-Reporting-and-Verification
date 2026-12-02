@@ -2,10 +2,9 @@
 import mongoose from "mongoose"
 
 const otpSchema = new mongoose.Schema({
-    email: {
+    phone: {
         type: String,
         required: true,
-        lowercase: true,
         trim: true
     },
     otpHash: {
@@ -14,7 +13,7 @@ const otpSchema = new mongoose.Schema({
     },
     purpose: {
         type: String,
-        enum: ["head-registration"],
+        enum: ["head-phone-verification"],
         required: true
     },
     expiresAt: {
@@ -32,6 +31,7 @@ const otpSchema = new mongoose.Schema({
 }, { timestamps: true })
 
 otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+otpSchema.index({ phone: 1, purpose: 1 })
 
 const OTP = mongoose.model("OTP", otpSchema)
 

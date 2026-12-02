@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose"
 import bcrypt from "bcryptjs"
 
@@ -16,9 +17,8 @@ const userSchema = new mongoose.Schema({
     },
     phone: {
         type: String,
-        unique: true,
-        sparse: true,
-        trim: true
+        trim: true,
+        default: null
     },
     password: {
         type: String,

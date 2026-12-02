@@ -21,32 +21,32 @@ const Login = () => {
     const [error, setError] = useState("")
 
     const handleSubmit = async (e) => {
-    e.preventDefault()
+        e.preventDefault()
 
-    setLoading(true)
-    setError("")
+        setLoading(true)
+        setError("")
 
-    try {
-        if (role !== "head") {
-            setError("Authority login will be available soon.")
-            return
+        try {
+            if (role !== "head") {
+                setError("Authority login will be available soon.")
+                return
+            }
+
+            await headLogin({
+                email: identifier.trim().toLowerCase(),
+                password
+            })
+
+            navigate("/head/dashboard", { replace: true })
+
+        } catch (error) {
+            setError(
+                error.response?.data?.message || "Login failed. Please try again."
+            )
+        } finally {
+            setLoading(false)
         }
-
-        await headLogin({
-            identifier: identifier.trim(),
-            password
-        })
-
-        navigate("/head/dashboard", { replace: true })
-
-    } catch (error) {
-        setError(
-            error.response?.data?.message || "Login failed. Please try again."
-        )
-    } finally {
-        setLoading(false)
     }
-}
 
     return (
         <div className="min-h-screen bg-black text-white">
@@ -95,15 +95,13 @@ const Login = () => {
                                             type="button"
                                             disabled={!item.available}
                                             onClick={() => setRole(item.id)}
-                                            className={`rounded-lg border px-4 py-3 text-sm transition ${
-                                                role === item.id
+                                            className={`rounded-lg border px-4 py-3 text-sm transition ${role === item.id
                                                     ? "border-emerald-500 bg-emerald-500/10 text-white"
                                                     : "border-white/15 bg-transparent text-neutral-400 hover:border-white/40"
-                                            } ${
-                                                !item.available
+                                                } ${!item.available
                                                     ? "cursor-not-allowed opacity-35"
                                                     : "cursor-pointer"
-                                            }`}
+                                                }`}
                                         >
                                             {item.label}
                                             {!item.available && (
@@ -118,7 +116,7 @@ const Login = () => {
 
                             <div>
                                 <label htmlFor="identifier" className="mb-2 block text-sm font-medium text-neutral-300">
-                                    Email or Phone
+                                    Email
                                 </label>
 
                                 <input
@@ -126,7 +124,7 @@ const Login = () => {
                                     type="text"
                                     value={identifier}
                                     onChange={(e) => setIdentifier(e.target.value)}
-                                    placeholder="Enter your email or phone"
+                                    placeholder="Enter your email"
                                     autoComplete="username"
                                     required
                                     className="w-full rounded-lg border border-white/15 bg-black px-4 py-3 text-sm outline-none transition placeholder:text-neutral-600 focus:border-emerald-500"
@@ -170,16 +168,16 @@ const Login = () => {
                             </div>
 
                             {error && (
-    <p className="text-sm text-red-400">{error}</p>
-)}
+                                <p className="text-sm text-red-400">{error}</p>
+                            )}
 
                             <button
-    type="submit"
-    disabled={loading}
-    className="w-full rounded-lg bg-white py-3 font-semibold text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-50"
->
-    {loading ? "Signing in..." : "Login"}
-</button>
+                                type="submit"
+                                disabled={loading}
+                                className="w-full rounded-lg bg-white py-3 font-semibold text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {loading ? "Signing in..." : "Login"}
+                            </button>
 
                         </form>
 

@@ -20,8 +20,7 @@ router.post("/head/login", userController.headLogin)
 router.get("/head/me", verifyHead, userController.getHead)
 router.post("/head/logout", verifyHead, userController.headLogout)
 
-router.post("/head/send-otp", userController.sendHeadOTP)
-router.post("/head/verify-otp", userController.verifyHeadOTP)
+router.post("/head/verify-details", userController.verifyHeadDetails)
 
 
 export default router

@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose"
 
 const organisationSchema = new mongoose.Schema({
@@ -60,6 +61,7 @@ const organisationSchema = new mongoose.Schema({
             required: true
         }
     },
+
     headDetails: {
         name: {
             type: String,
@@ -74,8 +76,8 @@ const organisationSchema = new mongoose.Schema({
         },
         phone: {
             type: String,
-            required: true,
-            trim: true
+            trim: true,
+            default: null
         }
     },
 
