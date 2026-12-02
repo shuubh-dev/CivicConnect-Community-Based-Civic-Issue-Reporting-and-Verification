@@ -1,4 +1,4 @@
-import api from "./axios"
+import api from "./axios.api"
 
 export const getDashboardStats = async () => {
     const response = await api.get("/api/auth/admin/dashboard/stats")

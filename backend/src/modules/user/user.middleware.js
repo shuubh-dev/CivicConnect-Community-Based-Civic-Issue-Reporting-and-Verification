@@ -39,7 +39,6 @@ export const verifyAdmin = async (req, res, next) => {
     }
 }
 
-
 export const verifyOrganisationUser = async (req, res, next) => {
     try {
         const token = req.cookies.userToken
@@ -87,6 +86,33 @@ export const verifyOrganisationUser = async (req, res, next) => {
         return res.status(401).json({
             success: false,
             message: "Invalid or expired token"
+        })
+    }
+}
+
+export const verifyHead = async (req, res, next) => {
+    try {
+        await verifyOrganisationUser(req, res, async () => {
+            if (req.user.organisationRole !== "head") {
+                return res.status(403).json({
+                    success: false,
+                    message: "Head access denied"
+                })
+            }
+
+            if (String(req.organisation.headUser) !== String(req.user._id)) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Head account access denied"
+                })
+            }
+
+            next()
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Authentication failed"
         })
     }
 }

@@ -14,9 +14,18 @@ const userSchema = new mongoose.Schema({
         lowercase: true,
         trim: true
     },
+    phone: {
+        type: String,
+        unique: true,
+        sparse: true,
+        trim: true
+    },
     password: {
         type: String,
-        required: true,
+        required: function () {
+            return this.platformRole === "admin" ||
+                ["head", "authority"].includes(this.organisationRole)
+        },
         minlength: 8,
         select: false
     },
@@ -30,23 +39,19 @@ const userSchema = new mongoose.Schema({
         ref: "Organisation",
         default: null
     },
-
     organisationRole: {
         type: String,
-        enum: ["head", "authority", "worker", "citizen"],
-        default: "citizen"
+        enum: ["head", "authority", "worker", "citizen"]
     },
-    
     status: {
         type: String,
         enum: ["pending", "active", "suspended"],
         default: "active"
     }
-    }, {timestamps: true}
-)
+}, { timestamps: true })
 
 userSchema.pre("save", async function () {
-    if (!this.isModified("password")) return
+    if (!this.isModified("password") || !this.password) return
 
     this.password = await bcrypt.hash(this.password, 12)
 })

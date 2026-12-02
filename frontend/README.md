@@ -5,6 +5,7 @@ civicConnect/
 │   │   ├── common/
 │   │   │   ├── config/
 │   │   │   │   └── db.js
+│   │   │   ├── middlewares/              (empty)
 │   │   │   └── utils/
 │   │   │       ├── generateCode.js
 │   │   │       ├── hashCode.js
@@ -20,6 +21,7 @@ civicConnect/
 │   │   │   ├── revenue/
 │   │   │   │   └── revenue.model.js
 │   │   │   └── user/
+│   │   │       ├── otp.model.js
 │   │   │       ├── user.controller.js
 │   │   │       ├── user.middleware.js
 │   │   │       ├── user.model.js
@@ -41,20 +43,37 @@ civicConnect/
 │   │
 │   ├── src/
 │   │   ├── api/
-│   │   │   ├── axios.js
+│   │   │   ├── admin.api.js
+│   │   │   ├── auth.api.js
+│   │   │   ├── axios.api.js
 │   │   │   └── organisationRequest.api.js
 │   │   ├── assets/
 │   │   │   ├── hero.png
 │   │   │   ├── react.svg
 │   │   │   └── vite.svg
 │   │   ├── components/
+│   │   │   ├── admin/
+│   │   │   │   ├── AdminNavbar.jsx
+│   │   │   │   └── AdminProtectedRoute.jsx
 │   │   │   └── subscription/
 │   │   │       ├── ApplicationSuccess.jsx
+│   │   │       ├── BoundaryVerification.jsx
 │   │   │       ├── HeadDetails.jsx
 │   │   │       ├── OrganisationApplicationForm.jsx
 │   │   │       ├── OrganisationDetails.jsx
 │   │   │       └── SubscriptionAgreement.jsx
+│   │   ├── layouts/
+│   │   │   └── AdminLayout.jsx
 │   │   ├── pages/
+│   │   │   ├── admin/
+│   │   │   │   ├── AdminLogin.jsx
+│   │   │   │   ├── Dashboard.jsx
+│   │   │   │   ├── OrganisationDetails.jsx
+│   │   │   │   ├── Organisations.jsx
+│   │   │   │   ├── Profile.jsx
+│   │   │   │   ├── RequestDetails.jsx
+│   │   │   │   ├── Requests.jsx
+│   │   │   │   └── Revenue.jsx
 │   │   │   ├── Home.jsx
 │   │   │   └── Subscription.jsx
 │   │   ├── App.jsx

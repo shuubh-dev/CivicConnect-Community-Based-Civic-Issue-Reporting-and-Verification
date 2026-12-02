@@ -1,5 +1,5 @@
 
-import api from "./axios"
+import api from "./axios.api"
 
 export const submitOrganisationRequest = async (formData) => {
     const response = await api.post(

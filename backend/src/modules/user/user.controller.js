@@ -1,9 +1,15 @@
-import jwt from "jsonwebtoken"
-import User from "./user.model.js"
 import mongoose from "mongoose"
+import jwt from "jsonwebtoken"
+import crypto from "crypto"
+
+import User from "./user.model.js"
+import OTP from "./otp.model.js"
 import OrganisationRequest from "../organisationRequest/organisationRequest.model.js"
 import Organisation from "../organisation/organisation.model.js"
 import RevenueTransaction from "../revenue/revenue.model.js"
+
+import hashCode from "../../common/utils/hashCode.js"
+import sendEmail from "../../common/utils/sendEmail.js"
 
 export const adminLogin = async (req, res) => {
     try {
@@ -356,4 +362,445 @@ export const getRevenueTransactions = async (req, res) => {
             message: "Failed to fetch revenue transactions"
         })
     }
+}
+
+
+export const sendHeadOTP = async (req, res) => {
+    try {
+        const { organisationCode, email } = req.body
+
+        if (!organisationCode || !email) {
+            return res.status(400).json({
+                success: false,
+                message: "Organisation code and email are required"
+            })
+        }
+
+        const normalizedEmail = email.trim().toLowerCase()
+
+        const organisation = await Organisation.findOne({
+            headCodeHash: hashCode(organisationCode.trim()),
+            status: "active",
+            headUser: null
+        })
+
+        if (!organisation) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or already used Head Registration Code"
+            })
+        }
+
+        if (organisation.headDetails.email !== normalizedEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Email does not match organisation registration details"
+            })
+        }
+
+        const existingOTP = await OTP.findOne({
+            email: normalizedEmail,
+            purpose: "head-registration"
+        }).sort({ createdAt: -1 })
+
+        if (
+            existingOTP &&
+            Date.now() - existingOTP.createdAt.getTime() < 60000
+        ) {
+            return res.status(429).json({
+                success: false,
+                message: "Please wait before requesting another OTP"
+            })
+        }
+
+        await OTP.deleteMany({
+            email: normalizedEmail,
+            purpose: "head-registration"
+        })
+
+        const otp = crypto.randomInt(100000, 1000000).toString()
+
+        await OTP.create({
+            email: normalizedEmail,
+            otpHash: hashCode(otp),
+            purpose: "head-registration",
+            expiresAt: new Date(Date.now() + 2 * 60 * 1000)
+        })
+
+        await sendEmail(
+            normalizedEmail,
+            "CivicConnect - Head Registration OTP",
+            `<h2>Head Registration Verification</h2>
+             <p>Your OTP is:</p>
+             <h1>${otp}</h1>
+             <p>This OTP expires in 5 minutes.</p>
+             <p>Do not share this OTP with anyone.</p>`
+        )
+
+        return res.status(200).json({
+            success: true,
+            message: "OTP sent successfully"
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to send OTP"
+        })
+    }
+}
+
+
+export const verifyHeadOTP = async (req, res) => {
+    try {
+        const { email, otp } = req.body
+
+        if (!email || !otp) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and OTP are required"
+            })
+        }
+
+        const normalizedEmail = email.trim().toLowerCase()
+
+        if (!/^\d{6}$/.test(otp)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid OTP"
+            })
+        }
+
+        const otpRecord = await OTP.findOne({
+            email: normalizedEmail,
+            purpose: "head-registration",
+            verified: false
+        }).sort({ createdAt: -1 })
+
+        if (!otpRecord || otpRecord.expiresAt <= new Date()) {
+            return res.status(400).json({
+                success: false,
+                message: "OTP is invalid or expired"
+            })
+        }
+
+        if (otpRecord.attempts >= 5) {
+            return res.status(429).json({
+                success: false,
+                message: "Maximum OTP attempts exceeded"
+            })
+        }
+
+        if (otpRecord.otpHash !== hashCode(otp)) {
+            otpRecord.attempts += 1
+            await otpRecord.save()
+
+            return res.status(400).json({
+                success: false,
+                message: "Incorrect OTP"
+            })
+        }
+
+        const organisation = await Organisation.findOne({
+            "headDetails.email": normalizedEmail,
+            headUser: null,
+            status: "active"
+        })
+
+        if (!organisation) {
+            return res.status(400).json({
+                success: false,
+                message: "Head registration is not available"
+            })
+        }
+
+        otpRecord.verified = true
+        await otpRecord.save()
+
+        const verificationToken = jwt.sign(
+            {
+                email: normalizedEmail,
+                organisationId: organisation._id,
+                purpose: "head-registration"
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "10m" }
+        )
+
+        return res.status(200).json({
+            success: true,
+            message: "Email verified successfully",
+            verificationToken
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "OTP verification failed"
+        })
+    }
+}
+
+
+export const registerHead = async (req, res) => {
+    const session = await mongoose.startSession()
+
+    try {
+        const {
+            name,
+            email,
+            phone,
+            password,
+            verificationToken
+        } = req.body
+
+        if (!name || !email || !phone || !password || !verificationToken) {
+            return res.status(400).json({
+                success: false,
+                message: "All fields are required"
+            })
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 8 characters"
+            })
+        }
+
+        const normalizedEmail = email.trim().toLowerCase()
+
+        let decoded
+
+        try {
+            decoded = jwt.verify(
+                verificationToken,
+                process.env.JWT_SECRET
+            )
+        } catch {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid or expired verification token"
+            })
+        }
+
+        if (
+            decoded.purpose !== "head-registration" ||
+            decoded.email !== normalizedEmail
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Email verification failed"
+            })
+        }
+
+        const organisation = await Organisation.findOne({
+            _id: decoded.organisationId,
+            "headDetails.email": normalizedEmail,
+            "headDetails.name": name.trim(),
+            "headDetails.phone": phone.trim(),
+            status: "active",
+            headUser: null
+        })
+
+        if (!organisation) {
+            return res.status(400).json({
+                success: false,
+                message: "Head registration details are invalid or already registered"
+            })
+        }
+
+        const otpRecord = await OTP.findOne({
+            email: normalizedEmail,
+            purpose: "head-registration",
+            verified: true
+        })
+
+        if (!otpRecord) {
+            return res.status(400).json({
+                success: false,
+                message: "Email verification is required"
+            })
+        }
+
+        await session.withTransaction(async () => {
+            const users = await User.create([{
+                name: name.trim(),
+                email: normalizedEmail,
+                phone: phone.trim(),
+                password,
+                platformRole: "user",
+                organisation: organisation._id,
+                organisationRole: "head",
+                status: "active"
+            }], { session })
+
+            const updatedOrganisation = await Organisation.findOneAndUpdate(
+                {
+                    _id: organisation._id,
+                    headUser: null,
+                    status: "active"
+                },
+                {
+                    $set: {
+                        headUser: users[0]._id
+                    }
+                },
+                {
+                    returnDocument: "after",
+                    runValidators: true,
+                    session
+                }
+            )
+
+            if (!updatedOrganisation) {
+                throw new Error("Head account has already been registered")
+            }
+
+            await OTP.deleteMany({
+                email: normalizedEmail,
+                purpose: "head-registration"
+            }).session(session)
+        })
+
+        return res.status(201).json({
+            success: true,
+            message: "Head registered successfully. You can now log in."
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "Email or phone number is already registered"
+            })
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Head registration failed"
+        })
+
+    } finally {
+        await session.endSession()
+    }
+}
+
+
+export const headLogin = async (req, res) => {
+    try {
+        const { identifier, password } = req.body
+
+        if (!identifier || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Email/phone and password are required"
+            })
+        }
+
+        const user = await User.findOne({
+            $or: [
+                { email: identifier.trim().toLowerCase() },
+                { phone: identifier.trim() }
+            ],
+            platformRole: "user",
+            organisationRole: "head",
+            status: "active"
+        }).select("+password")
+
+        if (!user || !await user.comparePassword(password)) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid credentials"
+            })
+        }
+
+        const organisation = await Organisation.findOne({
+            _id: user.organisation,
+            status: "active"
+        })
+
+        if (!organisation || String(organisation.headUser) !== String(user._id)) {
+            return res.status(403).json({
+                success: false,
+                message: "Organisation access denied"
+            })
+        }
+
+        const token = jwt.sign(
+            {
+                id: user._id,
+                role: user.organisationRole,
+                organisation: user.organisation
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
+        )
+
+        res.cookie("userToken", token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 24 * 60 * 60 * 1000
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: "Head login successful",
+            head: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                phone: user.phone,
+                role: user.organisationRole,
+                organisation: organisation._id
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Head login failed"
+        })
+    }
+}
+
+
+export const getHead = async (req, res) => {
+    return res.status(200).json({
+        success: true,
+        head: {
+            id: req.user._id,
+            name: req.user.name,
+            email: req.user.email,
+            phone: req.user.phone,
+            role: req.user.organisationRole
+        },
+        organisation: {
+            id: req.organisation._id,
+            name: req.organisation.name,
+            type: req.organisation.type
+        }
+    })
+}
+
+export const headLogout = (req, res) => {
+    res.clearCookie("userToken", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax"
+    })
+
+    return res.status(200).json({
+        success: true,
+        message: "Head logged out successfully"
+    })
 }

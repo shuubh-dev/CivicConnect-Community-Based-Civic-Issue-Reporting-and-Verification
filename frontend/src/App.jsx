@@ -11,6 +11,8 @@ import Revenue from "./pages/admin/Revenue"
 import Organisations from "./pages/admin/Organisations"
 import OrganisationDetails from "./pages/admin/OrganisationDetails"
 import Profile from "./pages/admin/Profile"
+import Login from "./pages/auth/Login"
+import HeadDashboard from "./pages/head/Dashboard"
 
 function App() {
     return (
@@ -19,7 +21,8 @@ function App() {
                 <Routes>
                     <Route path="/" element={<Home />} />
                     <Route path="/subscription" element={<Subscription />} />
-
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/head/dashboard" element={<HeadDashboard />} />
                     <Route path="/admin/login" element={<AdminLogin />} />
 
                     <Route
