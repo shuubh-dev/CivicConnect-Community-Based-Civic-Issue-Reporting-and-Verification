@@ -3,6 +3,14 @@ import Home from "./pages/Home"
 import Subscription from "./pages/Subscription"
 import AdminLayout from "./layouts/AdminLayout"
 import Dashboard from "./pages/admin/Dashboard"
+import Requests from "./pages/admin/Requests"
+import RequestDetails from "./pages/admin/RequestDetails"
+import AdminLogin from "./pages/admin/AdminLogin"
+import AdminProtectedRoute from "./components/admin/AdminProtectedRoute"
+import Revenue from "./pages/admin/Revenue"
+import Organisations from "./pages/admin/Organisations"
+import OrganisationDetails from "./pages/admin/OrganisationDetails"
+import Profile from "./pages/admin/Profile"
 
 function App() {
     return (
@@ -12,8 +20,23 @@ function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/subscription" element={<Subscription />} />
 
-                    <Route path="/admin" element={<AdminLayout />}>
+                    <Route path="/admin/login" element={<AdminLogin />} />
+
+                    <Route
+                        path="/admin"
+                        element={
+                            <AdminProtectedRoute>
+                                <AdminLayout />
+                            </AdminProtectedRoute>
+                        }
+                    >
                         <Route index element={<Dashboard />} />
+                        <Route path="requests" element={<Requests />} />
+                        <Route path="requests/:id" element={<RequestDetails />} />
+                        <Route path="revenue" element={<Revenue />} />
+                        <Route path="organisations" element={<Organisations />} />
+                        <Route path="organisations/:id" element={<OrganisationDetails />} />
+                        <Route path="profile" element={<Profile />} />
                     </Route>
                 </Routes>
             </main>
