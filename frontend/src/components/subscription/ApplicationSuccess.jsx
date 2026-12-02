@@ -7,20 +7,17 @@ const ApplicationSuccess = () => {
     const [seconds, setSeconds] = useState(5)
 
     useEffect(() => {
-        const timer = setInterval(() => {
-            setSeconds(prev => {
-                if (prev <= 1) {
-                    clearInterval(timer)
-                    navigate("/")
-                    return 0
-                }
+        if (seconds === 0) {
+            navigate("/", { replace: true })
+            return
+        }
 
-                return prev - 1
-            })
+        const timer = setTimeout(() => {
+            setSeconds(prev => prev - 1)
         }, 1000)
 
-        return () => clearInterval(timer)
-    }, [navigate])
+        return () => clearTimeout(timer)
+    }, [seconds, navigate])
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-black px-5 py-12 text-white">

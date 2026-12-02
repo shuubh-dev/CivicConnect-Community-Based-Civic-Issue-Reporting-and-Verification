@@ -36,6 +36,30 @@ const organisationSchema = new mongoose.Schema({
         }
     },
 
+    boundary: {
+        type: {
+            type: String,
+            enum: ["Polygon", "MultiPolygon"],
+            required: true
+        },
+        coordinates: {
+            type: Array,
+            required: true
+        },
+        source: {
+            type: String,
+            enum: ["osm"],
+            required: true
+        },
+        osmId: {
+            type: String,
+            required: true
+        },
+        osmType: {
+            type: String,
+            required: true
+        }
+    },
     headDetails: {
         name: {
             type: String,

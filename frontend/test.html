@@ -1,0 +1,389 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organisation Boundary Verification</title>
+
+    <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+            background: #111;
+            color: white;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px;
+            box-sizing: border-box;
+            background: #222;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 11px 18px;
+            margin: 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+        }
+
+        .primary {
+            background: #16a34a;
+            color: white;
+        }
+
+        .secondary {
+            background: #444;
+            color: white;
+        }
+
+        #map {
+            height: 500px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        #verification {
+            display: none;
+            margin-top: 20px;
+        }
+
+        #response {
+            background: #222;
+            padding: 15px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        #status {
+            margin-top: 15px;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Organisation Boundary Verification</h2>
+
+    <form id="searchForm">
+
+        <label>Organisation Name</label>
+        <input id="name" required placeholder="Galgotias College of Engineering and Technology">
+
+        <label>Street</label>
+        <input id="street" placeholder="Plot No. 1, Knowledge Park-II">
+
+        <label>City</label>
+        <input id="city" placeholder="Greater Noida">
+
+        <label>State</label>
+        <input id="state" required placeholder="Uttar Pradesh">
+
+        <label>PIN Code</label>
+        <input id="pincode" placeholder="201310">
+
+        <button type="submit" class="primary">Check Boundary</button>
+
+    </form>
+
+    <p id="status"></p>
+
+    <div id="resultsContainer" style="display:none">
+        <label>Select matching organisation</label>
+        <select id="resultsSelect"></select>
+    </div>
+
+    <div id="map"></div>
+
+    <div id="verification">
+        <h3>Is this your organisation's actual premises boundary?</h3>
+
+        <button type="button" class="primary" onclick="verifyBoundary(true)">
+            Yes, correct
+        </button>
+
+        <button type="button" class="secondary" onclick="verifyBoundary(false)">
+            No, incorrect
+        </button>
+    </div>
+
+    <h3>API Responses</h3>
+    <pre id="response">No search performed yet.</pre>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        let map
+        let boundaryLayer
+        let selectedResult = null
+        let boundaryVerified = false
+        let searchResults = []
+
+        const searchForm = document.getElementById("searchForm")
+        const status = document.getElementById("status")
+        const mapElement = document.getElementById("map")
+        const responseElement = document.getElementById("response")
+        const verification = document.getElementById("verification")
+        const resultsContainer = document.getElementById("resultsContainer")
+        const resultsSelect = document.getElementById("resultsSelect")
+
+        const searchNominatim = async (query) => {
+            const params = new URLSearchParams({
+                q: query,
+                format: "jsonv2",
+                polygon_geojson: "1",
+                addressdetails: "1",
+                countrycodes: "in",
+                limit: "5"
+            })
+
+            const response = await fetch(
+                `https://nominatim.openstreetmap.org/search?${params}`
+            )
+
+            if (!response.ok) {
+                throw new Error(`HTTP Error: ${response.status}`)
+            }
+
+            return await response.json()
+        }
+
+        searchForm.addEventListener("submit", async (event) => {
+            event.preventDefault()
+
+            const name = document.getElementById("name").value.trim()
+            const street = document.getElementById("street").value.trim()
+            const city = document.getElementById("city").value.trim()
+            const state = document.getElementById("state").value.trim()
+            const pincode = document.getElementById("pincode").value.trim()
+
+            selectedResult = null
+            boundaryVerified = false
+            searchResults = []
+
+            verification.style.display = "none"
+            resultsContainer.style.display = "none"
+            mapElement.style.display = "none"
+
+            if (boundaryLayer && map) {
+                map.removeLayer(boundaryLayer)
+                boundaryLayer = null
+            }
+
+            status.textContent = "Preparing address searches..."
+            responseElement.textContent = "Searching..."
+
+            const combinations = [
+                [name, street, city, state, pincode, "India"],
+                [name, street, city, state, "India"],
+                [name, street, city, pincode, "India"],
+                [name, city, state, pincode, "India"],
+                [name, city, state, "India"],
+                [name, city, "India"],
+                [name, state, "India"],
+                [name, pincode, "India"],
+                [name, "India"]
+            ]
+
+            const queries = [...new Set(
+                combinations
+                    .map(parts => parts.filter(Boolean).join(", "))
+            )]
+
+            const uniqueResults = new Map()
+            const attempts = []
+
+            try {
+                for (let i = 0; i < queries.length; i++) {
+                    const query = queries[i]
+
+                    status.textContent =
+                        `Searching ${i + 1} of ${queries.length}\n${query}\n\nMatches found: ${uniqueResults.size}`
+
+                    const data = await searchNominatim(query)
+
+                    attempts.push({
+                        query,
+                        count: data.length,
+                        results: data
+                    })
+
+                    data.forEach(place => {
+                        const key = `${place.osm_type}-${place.osm_id}`
+
+                        if (!uniqueResults.has(key)) {
+                            uniqueResults.set(key, {
+                                ...place,
+                                matchedQueries: [query]
+                            })
+                        } else {
+                            uniqueResults.get(key).matchedQueries.push(query)
+                        }
+                    })
+
+                    if (i < queries.length - 1) {
+                        await new Promise(resolve =>
+                            setTimeout(resolve, 1100)
+                        )
+                    }
+                }
+
+                searchResults = [...uniqueResults.values()]
+
+                searchResults.sort((a, b) => {
+                    const aPolygon = ["Polygon", "MultiPolygon"].includes(a.geojson?.type) ? 1 : 0
+                    const bPolygon = ["Polygon", "MultiPolygon"].includes(b.geojson?.type) ? 1 : 0
+
+                    return bPolygon - aPolygon
+                })
+
+                responseElement.textContent =
+                    JSON.stringify({
+                        totalQueries: queries.length,
+                        uniqueResults: searchResults,
+                        attempts
+                    }, null, 2)
+
+                if (!searchResults.length) {
+                    status.textContent =
+                        "No results found after trying all address combinations."
+                    return
+                }
+
+                resultsSelect.innerHTML = ""
+
+                searchResults.forEach((place, index) => {
+                    const option = document.createElement("option")
+                    option.value = index
+
+                    option.textContent =
+                        `${place.name || place.display_name} | ${place.geojson?.type || "No geometry"} | ${place.osm_type} ${place.osm_id}`
+
+                    resultsSelect.appendChild(option)
+                })
+
+                resultsContainer.style.display = "block"
+
+                const firstUsable = searchResults.findIndex(place =>
+                    ["Polygon", "MultiPolygon", "Point"].includes(place.geojson?.type)
+                )
+
+                if (firstUsable === -1) {
+                    status.textContent = "Results found, but no usable geometry is available."
+                    return
+                }
+
+                resultsSelect.value = firstUsable
+                showResult(firstUsable)
+
+            } catch (error) {
+                status.textContent = error.message
+                responseElement.textContent = error.message
+            }
+        })
+
+        resultsSelect.addEventListener("change", () => {
+            showResult(Number(resultsSelect.value))
+        })
+
+        function showResult(index) {
+            const selected = searchResults[index]
+
+            selectedResult = selected
+            boundaryVerified = false
+            verification.style.display = "none"
+
+            const geometry = selected.geojson
+
+            if (!geometry ||
+                !["Polygon", "MultiPolygon", "Point"].includes(geometry.type)) {
+                status.textContent = "This result has no usable geometry."
+                mapElement.style.display = "none"
+                return
+            }
+
+            const hasBoundary = ["Polygon", "MultiPolygon"].includes(geometry.type)
+
+            status.textContent = hasBoundary
+                ? `Boundary found:\n${selected.display_name}`
+                : `Only a location point was found:\n${selected.display_name}`
+
+            mapElement.style.display = "block"
+
+            if (!map) {
+                map = L.map("map")
+
+                L.tileLayer(
+                    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                    {
+                        attribution: "&copy; OpenStreetMap contributors"
+                    }
+                ).addTo(map)
+            }
+
+            if (boundaryLayer) {
+                map.removeLayer(boundaryLayer)
+            }
+
+            boundaryLayer = L.geoJSON(geometry, {
+                pointToLayer: (feature, latlng) => L.marker(latlng),
+                style: {
+                    color: "#16a34a",
+                    weight: 3,
+                    fillColor: "#22c55e",
+                    fillOpacity: 0.3
+                }
+            }).addTo(map)
+
+            if (geometry.type === "Point") {
+                map.setView([
+                    geometry.coordinates[1],
+                    geometry.coordinates[0]
+                ], 17)
+            } else {
+                map.fitBounds(boundaryLayer.getBounds())
+            }
+
+            setTimeout(() => map.invalidateSize(), 100)
+
+            verification.style.display = hasBoundary ? "block" : "none"
+        }
+
+        function verifyBoundary(confirmed) {
+            boundaryVerified = confirmed
+
+            if (confirmed && selectedResult &&
+                ["Polygon", "MultiPolygon"].includes(selectedResult.geojson?.type)) {
+
+                status.textContent =
+                    "Boundary verified! You can continue with the application."
+
+            } else {
+                boundaryVerified = false
+
+                status.textContent =
+                    "Boundary rejected. Please select another result or search again."
+            }
+
+            console.log({
+                boundaryVerified,
+                selectedResult
+            })
+        }
+    </script>
+
+</body>
+</html>

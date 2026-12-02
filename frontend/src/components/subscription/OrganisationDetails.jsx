@@ -1,10 +1,15 @@
 
 import { useState } from "react"
 
-const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddressChange }) => {
+const OrganisationDetails = ({
+    formData,
+    handleOrganisationChange,
+    handleAddressChange,
+    isBoundaryVerified
+}) => {
     const [typeOpen, setTypeOpen] = useState(false)
 
-    const inputStyle = "w-full rounded-lg border border-neutral-700 bg-neutral-950 px-4 py-3 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+    const inputStyle = "w-full rounded-lg border border-neutral-700 bg-neutral-950 px-4 py-3 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
 
     const labelStyle = "mb-2 block text-sm font-medium text-neutral-200"
 
@@ -32,6 +37,12 @@ const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddress
                 <p className="mt-1 text-sm text-neutral-400">
                     Tell us about the group or community applying.
                 </p>
+
+                {isBoundaryVerified && (
+                    <p className="mt-3 text-sm text-emerald-500">
+                        ✓ Organisation details locked after boundary verification.
+                    </p>
+                )}
             </div>
 
             <div className="space-y-5">
@@ -48,6 +59,7 @@ const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddress
                         value={formData.organisationName}
                         onChange={handleOrganisationChange}
                         className={inputStyle}
+                        disabled={isBoundaryVerified}
                         required
                     />
                 </div>
@@ -59,7 +71,12 @@ const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddress
 
                     <button
                         type="button"
-                        onClick={() => setTypeOpen(prev => !prev)}
+                        onClick={() => {
+                            if (!isBoundaryVerified) {
+                                setTypeOpen(prev => !prev)
+                            }
+                        }}
+                        disabled={isBoundaryVerified}
                         aria-expanded={typeOpen}
                         className={`${inputStyle} flex items-center justify-between text-left`}
                     >
@@ -78,7 +95,7 @@ const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddress
                         </svg>
                     </button>
 
-                    {typeOpen && (
+                    {typeOpen && !isBoundaryVerified && (
                         <div className="absolute left-0 top-full z-50 mt-1 w-full overflow-hidden rounded-lg border border-neutral-700 bg-neutral-950 shadow-xl">
                             {organisationTypes.map(type => (
                                 <button
@@ -131,6 +148,7 @@ const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddress
                         value={formData.address.street}
                         onChange={handleAddressChange}
                         className={inputStyle}
+                        disabled={isBoundaryVerified}
                         required
                     />
                 </div>
@@ -148,6 +166,7 @@ const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddress
                             value={formData.address.city}
                             onChange={handleAddressChange}
                             className={inputStyle}
+                            disabled={isBoundaryVerified}
                             required
                         />
                     </div>
@@ -164,6 +183,7 @@ const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddress
                             value={formData.address.state}
                             onChange={handleAddressChange}
                             className={inputStyle}
+                            disabled={isBoundaryVerified}
                             required
                         />
                     </div>
@@ -181,6 +201,7 @@ const OrganisationDetails = ({ formData, handleOrganisationChange, handleAddress
                         value={formData.address.pincode}
                         onChange={handleAddressChange}
                         className={inputStyle}
+                        disabled={isBoundaryVerified}
                         pattern="[1-9][0-9]{5}"
                         maxLength={6}
                         required

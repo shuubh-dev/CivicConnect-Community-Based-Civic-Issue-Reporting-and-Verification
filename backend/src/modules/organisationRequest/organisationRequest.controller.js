@@ -174,6 +174,7 @@ export const acceptRequest = async (req, res) => {
                 type: request.organisationType,
                 address: request.address,
                 headDetails: request.headDetails,
+                boundary: request.boundary,
                 request: request._id,
                 citizenCodeHash,
                 staffCodeHash,
@@ -200,7 +201,7 @@ export const acceptRequest = async (req, res) => {
                     $set: { status: "accepted" }
                 },
                 {
-                    new: true,
+                    returnDocument: "after",
                     session
                 }
             )
@@ -267,13 +268,15 @@ export const acceptRequest = async (req, res) => {
     }
 }
 
+
 export const submitRequest = async (req, res) => {
     try {
         const {
             organisationName,
             organisationType,
             address,
-            headDetails
+            headDetails,
+            boundary
         } = req.body
 
         if (
@@ -290,6 +293,21 @@ export const submitRequest = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "All fields are required"
+            })
+        }
+
+        if (
+            !boundary ||
+            !["Polygon", "MultiPolygon"].includes(boundary.type) ||
+            !Array.isArray(boundary.coordinates) ||
+            boundary.coordinates.length === 0 ||
+            boundary.source !== "osm" ||
+            !boundary.osmId ||
+            !["way", "relation"].includes(boundary.osmType)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid OpenStreetMap boundary is required"
             })
         }
 
@@ -310,7 +328,8 @@ export const submitRequest = async (req, res) => {
             organisationName,
             organisationType,
             address,
-            headDetails
+            headDetails,
+            boundary
         })
 
         return res.status(201).json({

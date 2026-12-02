@@ -1,5 +1,7 @@
+
 import { useState } from "react"
 import OrganisationDetails from "./OrganisationDetails"
+import BoundaryVerification from "./BoundaryVerification"
 import HeadDetails from "./HeadDetails"
 import SubscriptionAgreement from "./SubscriptionAgreement"
 import ApplicationSuccess from "./ApplicationSuccess"
@@ -15,6 +17,7 @@ const OrganisationApplicationForm = () => {
             state: "",
             pincode: ""
         },
+        boundary: null,
         headDetails: {
             name: "",
             email: "",
@@ -34,7 +37,8 @@ const OrganisationApplicationForm = () => {
 
         setFormData(prev => ({
             ...prev,
-            [name]: value
+            [name]: value,
+            ...(name === "organisationName" ? { boundary: null } : {})
         }))
 
         if (name === "organisationType") {
@@ -50,7 +54,15 @@ const OrganisationApplicationForm = () => {
             address: {
                 ...prev.address,
                 [name]: value
-            }
+            },
+            boundary: null
+        }))
+    }
+
+    const handleBoundaryVerified = (boundary) => {
+        setFormData(prev => ({
+            ...prev,
+            boundary
         }))
     }
 
@@ -71,6 +83,11 @@ const OrganisationApplicationForm = () => {
 
         if (!formData.organisationType) {
             setTypeError(true)
+            return
+        }
+
+        if (!formData.boundary) {
+            setSubmitError("Please search and verify your organisation boundary.")
             return
         }
 
@@ -104,6 +121,7 @@ const OrganisationApplicationForm = () => {
                     <div className="mb-3 text-xl font-semibold tracking-tight">
                         civic<span className="text-emerald-500">Connect</span>
                     </div>
+
                     <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                         Organisation Application
                     </h1>
@@ -120,6 +138,7 @@ const OrganisationApplicationForm = () => {
                         formData={formData}
                         handleOrganisationChange={handleOrganisationChange}
                         handleAddressChange={handleAddressChange}
+                        isBoundaryVerified={Boolean(formData.boundary)}
                     />
 
                     {typeError && (
@@ -127,6 +146,11 @@ const OrganisationApplicationForm = () => {
                             Please select an organisation type.
                         </p>
                     )}
+
+                    <BoundaryVerification
+                        formData={formData}
+                        onBoundaryVerified={handleBoundaryVerified}
+                    />
 
                     <HeadDetails
                         formData={formData}

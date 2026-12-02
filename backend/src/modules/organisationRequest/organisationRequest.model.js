@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose"
 
 const organisationRequestSchema = new mongoose.Schema({
@@ -33,6 +34,31 @@ const organisationRequestSchema = new mongoose.Schema({
             type: String,
             required: true,
             trim: true
+        }
+    },
+
+    boundary: {
+        type: {
+            type: String,
+            enum: ["Polygon", "MultiPolygon"],
+            required: true
+        },
+        coordinates: {
+            type: Array,
+            required: true
+        },
+        source: {
+            type: String,
+            enum: ["osm"],
+            required: true
+        },
+        osmId: {
+            type: String,
+            required: true
+        },
+        osmType: {
+            type: String,
+            required: true
         }
     },
 
