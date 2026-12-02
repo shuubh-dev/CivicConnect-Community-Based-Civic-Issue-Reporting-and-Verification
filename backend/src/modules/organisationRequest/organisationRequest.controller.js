@@ -133,8 +133,6 @@ export const acceptRequest = async (req, res) => {
     const session = await mongoose.startSession()
 
     let organisation
-    let citizenCode
-    let staffCode
 
     try {
         const { id } = req.params
@@ -162,11 +160,13 @@ export const acceptRequest = async (req, res) => {
             })
         }
 
-        citizenCode = generateCode()
-        staffCode = generateCode()
+        const citizenCode = generateCode(request.organisationName, "CTZ")
+        const staffCode = generateCode(request.organisationName, "AUTH")
+        const headCode = generateCode(request.organisationName, "HEAD")
 
         const citizenCodeHash = hashCode(citizenCode)
         const staffCodeHash = hashCode(staffCode)
+        const headCodeHash = hashCode(headCode)
 
         await session.withTransaction(async () => {
             const organisationData = new Organisation({
@@ -177,6 +177,7 @@ export const acceptRequest = async (req, res) => {
                 request: request._id,
                 citizenCodeHash,
                 staffCodeHash,
+                headCodeHash,
                 approvedBy: req.user._id
             })
 
@@ -227,21 +228,30 @@ export const acceptRequest = async (req, res) => {
 
                     <p><strong>Citizen Registration Code:</strong> ${citizenCode}</p>
 
-                    <p><strong>Staff Registration Code:</strong> ${staffCode}</p>
+                    <p><strong>Worker Registration Code:</strong> ${staffCode}</p>
+
+                    <p><strong>Head Registration Code:</strong> ${headCode}</p>
 
                     <p>Please keep these codes secure. They will be required
                     during registration.</p>
                 `
             )
         } catch (emailError) {
+            console.error("Approval email failed:", emailError)
             emailSent = false
         }
+
+        const safeOrganisation = organisation.toObject()
+
+        delete safeOrganisation.citizenCodeHash
+        delete safeOrganisation.staffCodeHash
+        delete safeOrganisation.headCodeHash
 
         return res.status(200).json({
             success: true,
             message: "Organisation request accepted successfully",
             emailSent,
-            organisation
+            organisation: safeOrganisation
         })
 
     } catch (error) {

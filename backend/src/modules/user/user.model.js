@@ -25,6 +25,18 @@ const userSchema = new mongoose.Schema({
         enum: ["admin", "user"],
         default: "user"
     },
+    organisation: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Organisation",
+        default: null
+    },
+
+    organisationRole: {
+        type: String,
+        enum: ["head", "authority", "worker", "citizen"],
+        default: "citizen"
+    },
+    
     status: {
         type: String,
         enum: ["pending", "active", "suspended"],

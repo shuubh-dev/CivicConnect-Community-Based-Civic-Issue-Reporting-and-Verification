@@ -55,6 +55,12 @@ const organisationSchema = new mongoose.Schema({
         }
     },
 
+    headUser: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null
+    },
+
     request: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "OrganisationRequest",
@@ -68,6 +74,11 @@ const organisationSchema = new mongoose.Schema({
     },
 
     staffCodeHash: {
+        type: String,
+        required: true
+    },
+
+    headCodeHash: {
         type: String,
         required: true
     },
