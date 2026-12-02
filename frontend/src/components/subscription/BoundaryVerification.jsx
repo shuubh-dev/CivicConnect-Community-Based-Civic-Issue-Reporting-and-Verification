@@ -288,7 +288,7 @@ const BoundaryVerification = ({ formData, onBoundaryVerified }) => {
 
                     <div
                         ref={mapContainerRef}
-                        className="h-[400px] w-full rounded-lg border border-gray-700"
+                        className="h-100 w-full rounded-lg border border-gray-700"
                     />
                 </>
             )}

@@ -97,7 +97,7 @@ function Requests() {
                             </tr>
                         ) : (
                             requests.map((request) => (
-                                <tr key={request._id} className="hover:bg-white/[0.02]">
+                                <tr key={request._id} className="hover:bg-white/2">
                                     <td className="px-5 py-4 text-sm">
                                         {request.organisationName}
                                     </td>
