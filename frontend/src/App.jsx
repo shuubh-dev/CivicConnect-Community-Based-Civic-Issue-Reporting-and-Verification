@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom"
+import ApiRouteMap from "./pages/ApiRouteMap"
 import Home from "./pages/Home"
 import Subscription from "./pages/Subscription"
 import AdminLayout from "./layouts/AdminLayout"
@@ -16,10 +17,10 @@ import HeadDashboard from "./pages/head/Dashboard"
 import Register from "./pages/auth/Register"
 import HeadProtectedRoute from "./components/head/HeadProtectedRoute"
 import HeadLayout from "./layouts/HeadLayout"
-// import Authorities from "./pages/head/Authorities"
-// import Complaints from "./pages/head/Complaints"
-// import Performance from "./pages/head/Performance"
-// import Reports from "./pages/head/Reports"
+import Authorities from "./pages/head/Authorities"
+import Complaints from "./pages/head/Complaints"
+import Performance from "./pages/head/Performance"
+import Reports from "./pages/head/Reports"
 
 function App() {
     return (
@@ -39,10 +40,11 @@ function App() {
                         }
                     >
                         <Route path="dashboard" element={<HeadDashboard />} />
-                        {/* <Route path="authorities" element={<Authorities />} />
+                        <Route path="dashboard" element={<HeadDashboard />} />
+                        <Route path="authorities" element={<Authorities />} />
                         <Route path="complaints" element={<Complaints />} />
                         <Route path="performance" element={<Performance />} />
-                        <Route path="reports" element={<Reports />} /> */}
+                        <Route path="reports" element={<Reports />} />
                     </Route>
                     <Route path="/admin/login" element={<AdminLogin />} />
 
@@ -62,6 +64,9 @@ function App() {
                         <Route path="organisations/:id" element={<OrganisationDetails />} />
                         <Route path="profile" element={<Profile />} />
                     </Route>
+
+
+                    <Route path="/api-map" element={<ApiRouteMap />} />
                 </Routes>
             </main>
         </BrowserRouter>

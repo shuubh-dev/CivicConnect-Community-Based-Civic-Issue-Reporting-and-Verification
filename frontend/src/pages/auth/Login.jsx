@@ -69,7 +69,7 @@ const Login = () => {
 
                 <section className="flex items-center justify-center">
 
-                    <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0b0b0b] p-7 shadow-2xl shadow-white/[0.02] sm:p-9">
+                    <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0b0b0b] p-7 shadow-2xl shadow-white/2 sm:p-9">
 
                         <div className="mb-8">
                             <h2 className="text-2xl font-semibold">

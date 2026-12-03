@@ -1,17 +1,26 @@
+# CivicConnect - Folder Structure
+
+```text
 civicConnect/
-│
 ├── backend/
 │   ├── src/
 │   │   ├── common/
 │   │   │   ├── config/
 │   │   │   │   └── db.js
-│   │   │   ├── middlewares/              (empty)
+│   │   │   ├── middlewares/
 │   │   │   └── utils/
 │   │   │       ├── generateCode.js
 │   │   │       ├── hashCode.js
 │   │   │       └── sendEmail.js
-│   │   │
 │   │   ├── modules/
+│   │   │   ├── authority/
+│   │   │   │   ├── authority.controller.js
+│   │   │   │   ├── authority.model.js
+│   │   │   │   └── authority.routes.js
+│   │   │   ├── complaint/
+│   │   │   │   ├── complaint.controller.js
+│   │   │   │   ├── complaint.model.js
+│   │   │   │   └── complaint.routes.js
 │   │   │   ├── organisation/
 │   │   │   │   └── organisation.model.js
 │   │   │   ├── organisationRequest/
@@ -20,42 +29,40 @@ civicConnect/
 │   │   │   │   └── organisationRequest.routes.js
 │   │   │   ├── revenue/
 │   │   │   │   └── revenue.model.js
+│   │   │   ├── task/
+│   │   │   │   ├── task.controller.js
+│   │   │   │   ├── task.model.js
+│   │   │   │   └── task.routes.js
 │   │   │   └── user/
 │   │   │       ├── otp.model.js
 │   │   │       ├── user.controller.js
 │   │   │       ├── user.middleware.js
 │   │   │       ├── user.model.js
 │   │   │       └── user.routes.js
-│   │   │
 │   │   ├── scripts/
 │   │   │   └── createAdmin.js
 │   │   └── app.js
-│   │
 │   ├── .env
 │   ├── package-lock.json
 │   ├── package.json
 │   └── server.js
-│
 ├── frontend/
 │   ├── public/
 │   │   ├── favicon.svg
 │   │   └── icons.svg
-│   │
 │   ├── src/
 │   │   ├── api/
 │   │   │   ├── admin.api.js
 │   │   │   ├── auth.api.js
 │   │   │   ├── axios.api.js
+│   │   │   ├── head.api.js
 │   │   │   └── organisationRequest.api.js
-│   │   ├── assets/
-│   │   │   ├── hero.png
-│   │   │   ├── react.svg
-│   │   │   └── vite.svg
 │   │   ├── components/
 │   │   │   ├── admin/
 │   │   │   │   ├── AdminNavbar.jsx
 │   │   │   │   └── AdminProtectedRoute.jsx
 │   │   │   ├── head/
+│   │   │   │   ├── HeadNavbar.jsx
 │   │   │   │   └── HeadProtectedRoute.jsx
 │   │   │   └── subscription/
 │   │   │       ├── ApplicationSuccess.jsx
@@ -68,9 +75,6 @@ civicConnect/
 │   │   │   ├── AdminLayout.jsx
 │   │   │   └── HeadLayout.jsx
 │   │   ├── pages/
-│   │   │   ├── auth/
-│   │   │   │   ├── Login.jsx
-│   │   │   │   └── Register.jsx
 │   │   │   ├── admin/
 │   │   │   │   ├── AdminLogin.jsx
 │   │   │   │   ├── Dashboard.jsx
@@ -80,14 +84,21 @@ civicConnect/
 │   │   │   │   ├── RequestDetails.jsx
 │   │   │   │   ├── Requests.jsx
 │   │   │   │   └── Revenue.jsx
+│   │   │   ├── auth/
+│   │   │   │   ├── Login.jsx
+│   │   │   │   └── Register.jsx
 │   │   │   ├── head/
-│   │   │   │   └── Dashboard.jsx
+│   │   │   │   ├── Authorities.jsx
+│   │   │   │   ├── Complaints.jsx
+│   │   │   │   ├── Dashboard.jsx
+│   │   │   │   ├── Performance.jsx
+│   │   │   │   └── Reports.jsx
+│   │   │   ├── ApiRouteMap.jsx
 │   │   │   ├── Home.jsx
 │   │   │   └── Subscription.jsx
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
-│   │
 │   ├── .env
 │   ├── eslint.config.js
 │   ├── index.html
@@ -95,5 +106,5 @@ civicConnect/
 │   ├── package.json
 │   ├── README.md
 │   └── vite.config.js
-│
 └── .gitignore
+```
