@@ -1,5 +1,10 @@
 import { Router } from "express"
-import { verifyAdmin, verifyHead } from "./user.middleware.js"
+import {
+    verifyAdmin,
+    verifyHead,
+    verifySupervisor
+} from "./user.middleware.js"
+
 import * as userController from "./user.controller.js"
 
 const router = Router()
@@ -19,10 +24,13 @@ router.post("/head/register", userController.registerHead)
 router.post("/head/login", userController.headLogin)
 router.get("/head/me", verifyHead, userController.getHead)
 router.post("/head/logout", verifyHead, userController.headLogout)
-
 router.post("/head/verify-details", userController.verifyHeadDetails)
-router.post("/supervisor/verify-invitation", userController.verifySupervisorInvitation)
+router.get("/head/dashboard/stats", verifyHead, userController.getHeadDashboardStats)
 
+router.post("/supervisor/verify-invitation", userController.verifySupervisorInvitation)
 router.post("/supervisor/register", userController.registerSupervisor)
+router.post("/supervisor/login", userController.supervisorLogin)
+router.get("/supervisor/me", verifySupervisor, userController.getSupervisor)
+router.post("/supervisor/logout", verifySupervisor, userController.supervisorLogout)
 
 export default router

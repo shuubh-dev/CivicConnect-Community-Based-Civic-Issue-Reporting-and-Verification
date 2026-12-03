@@ -5,6 +5,9 @@ import User from "./user.model.js"
 import OrganisationRequest from "../organisationRequest/organisationRequest.model.js"
 import Organisation from "../organisation/organisation.model.js"
 import RevenueTransaction from "../revenue/revenue.model.js"
+import Authority from "../authority/authority.model.js"
+import Complaint from "../complaint/complaint.model.js"
+import Task from "../task/task.model.js"
 
 import generateCode from "../../common/utils/generateCode.js"
 import hashCode from "../../common/utils/hashCode.js"
@@ -938,5 +941,279 @@ export const registerSupervisor = async (req, res) => {
 
     } finally {
         await session.endSession()
+    }
+}
+
+
+export const supervisorLogin = async (req, res) => {
+    try {
+        const { email, password } = req.body || {}
+
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and password are required"
+            })
+        }
+
+        const supervisor = await User.findOne({
+            email: email.trim().toLowerCase(),
+            platformRole: "user",
+            organisationRole: "authority",
+            status: "active"
+        }).select("+password")
+
+        if (!supervisor || !(await supervisor.comparePassword(password))) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            })
+        }
+
+        const organisation = await Organisation.findOne({
+            _id: supervisor.organisation,
+            status: "active"
+        })
+
+        if (!organisation) {
+            return res.status(403).json({
+                success: false,
+                message: "Organisation is inactive"
+            })
+        }
+
+        const authority = await mongoose.model("Authority").findOne({
+            _id: supervisor.authority,
+            organisation: organisation._id,
+            supervisor: supervisor._id,
+            status: "active"
+        })
+
+        if (!authority) {
+            return res.status(403).json({
+                success: false,
+                message: "Supervisor assignment is inactive or invalid"
+            })
+        }
+
+        const userToken = jwt.sign(
+            {
+                id: supervisor._id,
+                role: supervisor.organisationRole,
+                organisation: supervisor.organisation,
+                authority: supervisor.authority
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "24h" }
+        )
+
+        res.cookie("userToken", userToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 24 * 60 * 60 * 1000
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: "Supervisor login successful",
+            user: {
+                id: supervisor._id,
+                name: supervisor.name,
+                email: supervisor.email,
+                organisation: supervisor.organisation,
+                authority: authority._id,
+                authorityName: authority.name,
+                organisationRole: supervisor.organisationRole
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Supervisor login failed"
+        })
+    }
+}
+
+
+export const getSupervisor = async (req, res) => {
+    try {
+        const authority = await mongoose.model("Authority").findOne({
+            _id: req.user.authority,
+            organisation: req.organisation._id,
+            supervisor: req.user._id,
+            status: "active"
+        })
+
+        if (!authority) {
+            return res.status(403).json({
+                success: false,
+                message: "Supervisor assignment is inactive or invalid"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            supervisor: {
+                id: req.user._id,
+                name: req.user.name,
+                email: req.user.email,
+                phone: req.user.phone,
+                organisationRole: req.user.organisationRole
+            },
+            organisation: {
+                id: req.organisation._id,
+                name: req.organisation.name
+            },
+            authority: {
+                id: authority._id,
+                name: authority.name,
+                description: authority.description
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch supervisor details"
+        })
+    }
+}
+
+
+export const supervisorLogout = (req, res) => {
+    res.clearCookie("userToken", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax"
+    })
+
+    return res.status(200).json({
+        success: true,
+        message: "Supervisor logged out successfully"
+    })
+}
+
+export const getHeadDashboardStats = async (req, res) => {
+    try {
+        const organisationId = req.organisation._id
+        const now = new Date()
+
+        const [
+            totalAuthorities,
+            activeAuthorities,
+            totalSupervisors,
+            totalWorkers,
+            totalComplaints,
+            publishedComplaints,
+            forwardedComplaints,
+            totalTasks,
+            pendingTasks,
+            inProgressTasks,
+            completedTasks,
+            overdueTasks
+        ] = await Promise.all([
+
+            Authority.countDocuments({
+                organisation: organisationId
+            }),
+
+            Authority.countDocuments({
+                organisation: organisationId,
+                status: "active"
+            }),
+
+            User.countDocuments({
+                organisation: organisationId,
+                organisationRole: "authority",
+                status: "active"
+            }),
+
+            User.countDocuments({
+                organisation: organisationId,
+                organisationRole: "worker",
+                status: "active"
+            }),
+
+            Complaint.countDocuments({
+                organisation: organisationId
+            }),
+
+            Complaint.countDocuments({
+                organisation: organisationId,
+                status: "published"
+            }),
+
+            Complaint.countDocuments({
+                organisation: organisationId,
+                status: "forwarded"
+            }),
+
+            Task.countDocuments({
+                organisation: organisationId
+            }),
+
+            Task.countDocuments({
+                organisation: organisationId,
+                status: "assigned"
+            }),
+
+            Task.countDocuments({
+                organisation: organisationId,
+                status: {
+                    $in: ["acknowledged", "in_progress"]
+                }
+            }),
+
+            Task.countDocuments({
+                organisation: organisationId,
+                status: "completed"
+            }),
+
+            Task.countDocuments({
+                organisation: organisationId,
+                deadline: { $lt: now },
+                status: {
+                    $nin: ["completed", "cancelled"]
+                }
+            })
+        ])
+
+        return res.status(200).json({
+            success: true,
+            stats: {
+                authorities: {
+                    total: totalAuthorities,
+                    active: activeAuthorities
+                },
+                totalSupervisors,
+                totalWorkers,
+                complaints: {
+                    total: totalComplaints,
+                    published: publishedComplaints,
+                    forwarded: forwardedComplaints
+                },
+                tasks: {
+                    total: totalTasks,
+                    pending: pendingTasks,
+                    inProgress: inProgressTasks,
+                    completed: completedTasks,
+                    overdue: overdueTasks
+                }
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch Head dashboard statistics"
+        })
     }
 }

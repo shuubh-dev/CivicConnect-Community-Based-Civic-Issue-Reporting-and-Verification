@@ -1,6 +1,8 @@
+
 import jwt from "jsonwebtoken"
 import User from "./user.model.js"
 import Organisation from "../organisation/organisation.model.js"
+import Authority from "../authority/authority.model.js"
 
 export const verifyAdmin = async (req, res, next) => {
     try {
@@ -106,6 +108,42 @@ export const verifyHead = async (req, res, next) => {
                     message: "Head account access denied"
                 })
             }
+
+            next()
+        })
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Authentication failed"
+        })
+    }
+}
+
+export const verifySupervisor = async (req, res, next) => {
+    try {
+        await verifyOrganisationUser(req, res, async () => {
+            if (req.user.organisationRole !== "authority" || !req.user.authority) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Supervisor access denied"
+                })
+            }
+
+            const authority = await Authority.findOne({
+                _id: req.user.authority,
+                organisation: req.organisation._id,
+                supervisor: req.user._id,
+                status: "active"
+            })
+
+            if (!authority) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Supervisor assignment is inactive or invalid"
+                })
+            }
+
+            req.authority = authority
 
             next()
         })

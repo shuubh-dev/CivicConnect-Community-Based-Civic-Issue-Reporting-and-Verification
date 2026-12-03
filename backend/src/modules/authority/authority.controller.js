@@ -6,6 +6,8 @@ import User from "../user/user.model.js"
 
 import hashCode from "../../common/utils/hashCode.js"
 import sendEmail from "../../common/utils/sendEmail.js"
+import Complaint from "../complaint/complaint.model.js"
+import Task from "../task/task.model.js"
 
 export const createAuthority = async (req, res) => {
     try {
@@ -316,3 +318,335 @@ export const assignSupervisor = async (req, res) => {
     }
 }
 
+export const getSupervisorDashboardStats = async (req, res) => {
+    try {
+        const authorityId = req.authority._id
+        const organisationId = req.organisation._id
+        const now = new Date()
+
+        const [
+            totalWorkers,
+            totalComplaints,
+            awaitingAcknowledgement,
+            inProgress,
+            pendingEvidenceReview,
+            completed,
+            overdue
+        ] = await Promise.all([
+            User.countDocuments({
+                organisation: organisationId,
+                authority: authorityId,
+                organisationRole: "worker",
+                status: "active"
+            }),
+
+            Complaint.countDocuments({
+                organisation: organisationId,
+                "assignedAuthorities.authority": authorityId
+            }),
+
+            Task.countDocuments({
+                authority: authorityId,
+                status: "assigned"
+            }),
+
+            Task.countDocuments({
+                authority: authorityId,
+                status: { $in: ["acknowledged", "in_progress"] }
+            }),
+
+            Task.countDocuments({
+                authority: authorityId,
+                status: "submitted"
+            }),
+
+            Task.countDocuments({
+                authority: authorityId,
+                status: "completed"
+            }),
+
+            Task.countDocuments({
+                authority: authorityId,
+                deadline: { $lt: now },
+                status: {
+                    $nin: ["completed", "cancelled"]
+                }
+            })
+        ])
+
+        return res.status(200).json({
+            success: true,
+            stats: {
+                totalWorkers,
+                totalComplaints,
+                awaitingAcknowledgement,
+                inProgress,
+                pendingEvidenceReview,
+                completed,
+                overdue
+            }
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch supervisor dashboard statistics"
+        })
+    }
+}
+
+
+export const getAuthorityWisePerformance = async (req, res) => {
+    try {
+        const organisationId = req.user.organisation
+        const now = new Date()
+
+        const authorities = await Authority.aggregate([
+            {
+                $match: {
+                    organisation: new mongoose.Types.ObjectId(
+                        organisationId.toString()
+                    )
+                }
+            },
+
+            {
+                $lookup: {
+                    from: "complaints",
+                    let: { authorityId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                organisation: new mongoose.Types.ObjectId(
+                                    organisationId.toString()
+                                ),
+                                $expr: {
+                                    $in: [
+                                        "$$authorityId",
+                                        {
+                                            $ifNull: [
+                                                "$assignedAuthorities.authority",
+                                                []
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            $count: "total"
+                        }
+                    ],
+                    as: "complaintStats"
+                }
+            },
+
+            {
+                $lookup: {
+                    from: "tasks",
+                    let: { authorityId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                organisation: new mongoose.Types.ObjectId(
+                                    organisationId.toString()
+                                ),
+                                $expr: {
+                                    $eq: ["$authority", "$$authorityId"]
+                                }
+                            }
+                        },
+                        {
+                            $group: {
+                                _id: null,
+
+                                totalTasks: {
+                                    $sum: 1
+                                },
+
+                                completedTasks: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "completed"] },
+                                            1,
+                                            0
+                                        ]
+                                    }
+                                },
+
+                                overdueTasks: {
+                                    $sum: {
+                                        $cond: [
+                                            {
+                                                $and: [
+                                                    {
+                                                        $not: [
+                                                            {
+                                                                $in: [
+                                                                    "$status",
+                                                                    ["completed", "cancelled"]
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        $or: [
+                                                            {
+                                                                $eq: [
+                                                                    "$status",
+                                                                    "overdue"
+                                                                ]
+                                                            },
+                                                            {
+                                                                $lt: [
+                                                                    "$deadline",
+                                                                    now
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            1,
+                                            0
+                                        ]
+                                    }
+                                },
+
+                                pendingTasks: {
+                                    $sum: {
+                                        $cond: [
+                                            {
+                                                $and: [
+                                                    {
+                                                        $not: [
+                                                            {
+                                                                $in: [
+                                                                    "$status",
+                                                                    ["completed", "cancelled"]
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        $gte: [
+                                                            "$deadline",
+                                                            now
+                                                        ]
+                                                    },
+                                                    {
+                                                        $ne: [
+                                                            "$status",
+                                                            "overdue"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            1,
+                                            0
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    as: "taskStats"
+                }
+            },
+
+            {
+                $project: {
+                    _id: 0,
+
+                    authorityId: "$_id",
+                    name: 1,
+                    status: 1,
+
+                    totalComplaints: {
+                        $ifNull: [
+                            { $arrayElemAt: ["$complaintStats.total", 0] },
+                            0
+                        ]
+                    },
+
+                    totalTasks: {
+                        $ifNull: [
+                            { $arrayElemAt: ["$taskStats.totalTasks", 0] },
+                            0
+                        ]
+                    },
+
+                    completedTasks: {
+                        $ifNull: [
+                            { $arrayElemAt: ["$taskStats.completedTasks", 0] },
+                            0
+                        ]
+                    },
+
+                    pendingTasks: {
+                        $ifNull: [
+                            { $arrayElemAt: ["$taskStats.pendingTasks", 0] },
+                            0
+                        ]
+                    },
+
+                    overdueTasks: {
+                        $ifNull: [
+                            { $arrayElemAt: ["$taskStats.overdueTasks", 0] },
+                            0
+                        ]
+                    }
+                }
+            },
+
+            {
+                $addFields: {
+                    completionRate: {
+                        $cond: [
+                            { $eq: ["$totalTasks", 0] },
+                            0,
+                            {
+                                $round: [
+                                    {
+                                        $multiply: [
+                                            {
+                                                $divide: [
+                                                    "$completedTasks",
+                                                    "$totalTasks"
+                                                ]
+                                            },
+                                            100
+                                        ]
+                                    },
+                                    2
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+
+            {
+                $sort: {
+                    name: 1
+                }
+            }
+        ])
+
+        return res.status(200).json({
+            success: true,
+            count: authorities.length,
+            authorities
+        })
+
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch authority-wise performance"
+        })
+    }
+}
