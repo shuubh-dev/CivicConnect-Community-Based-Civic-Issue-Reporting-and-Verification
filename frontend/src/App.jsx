@@ -21,6 +21,9 @@ import Authorities from "./pages/head/Authorities"
 import Complaints from "./pages/head/Complaints"
 import Performance from "./pages/head/Performance"
 import Reports from "./pages/head/Reports"
+import SupervisorLayout from "./layouts/SupervisorLayout"
+import SupervisorDashboard from "./pages/supervisor/Dashboard"
+import SupervisorProtectedRoute from "./components/supervisor/SupervisorProtectedRoute"
 
 function App() {
     return (
@@ -40,12 +43,24 @@ function App() {
                         }
                     >
                         <Route path="dashboard" element={<HeadDashboard />} />
-                        <Route path="dashboard" element={<HeadDashboard />} />
                         <Route path="authorities" element={<Authorities />} />
                         <Route path="complaints" element={<Complaints />} />
                         <Route path="performance" element={<Performance />} />
                         <Route path="reports" element={<Reports />} />
                     </Route>
+
+
+                    <Route
+                        path="/supervisor"
+                        element={
+                            <SupervisorProtectedRoute>
+                                <SupervisorLayout />
+                            </SupervisorProtectedRoute>
+                        }
+                    >
+                        <Route path="dashboard" element={<SupervisorDashboard />} />
+                    </Route>
+
                     <Route path="/admin/login" element={<AdminLogin />} />
 
                     <Route

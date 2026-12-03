@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { useNavigate } from "react-router-dom"
 import { headLogin } from "../../api/auth.api"
+import { supervisorLogin } from "../../api/supervisor.api"
 
 const roles = [
     { id: "head", label: "Head", available: true },
@@ -20,33 +21,41 @@ const Login = () => {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
 
-    const handleSubmit = async (e) => {
-        e.preventDefault()
+    
+const handleSubmit = async (e) => {
+    e.preventDefault()
 
-        setLoading(true)
-        setError("")
+    setLoading(true)
+    setError("")
 
-        try {
-            if (role !== "head") {
-                setError("Authority login will be available soon.")
-                return
-            }
-
-            await headLogin({
-                email: identifier.trim().toLowerCase(),
-                password
-            })
-
-            navigate("/head/dashboard", { replace: true })
-
-        } catch (error) {
-            setError(
-                error.response?.data?.message || "Login failed. Please try again."
-            )
-        } finally {
-            setLoading(false)
+    try {
+        const credentials = {
+            email: identifier.trim().toLowerCase(),
+            password
         }
+
+        if (role === "head") {
+            await headLogin(credentials)
+            navigate("/head/dashboard", { replace: true })
+        } 
+        else if (role === "authority") {
+            await supervisorLogin(credentials)
+            navigate("/supervisor/dashboard", { replace: true })
+        } 
+        else {
+            setError("This login role is not available yet.")
+        }
+
+    } catch (error) {
+        setError(
+            error.response?.data?.message ||
+            "Login failed. Please try again."
+        )
+    } finally {
+        setLoading(false)
     }
+}
+
 
     return (
         <div className="min-h-screen bg-black text-white">

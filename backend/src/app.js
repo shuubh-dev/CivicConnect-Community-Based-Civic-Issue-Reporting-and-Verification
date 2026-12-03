@@ -7,6 +7,7 @@ import organisationRequestRoutes from "./modules/organisationRequest/organisatio
 import authorityRoutes from "./modules/authority/authority.routes.js"
 import complaintRoutes from "./modules/complaint/complaint.routes.js"
 import taskRoutes from "./modules/task/task.routes.js"
+import supervisorRoutes from "./modules/authority/supervisor.routes.js"
 
 const app = express();
 
@@ -27,5 +28,6 @@ app.use("/api/organisation-requests", organisationRequestRoutes)
 app.use("/api/head/authorities", authorityRoutes)
 app.use("/api/head/complaints", complaintRoutes)
 app.use("/api/head/tasks", taskRoutes)
+app.use("/api/supervisor", supervisorRoutes)
 
 export default app; 
