@@ -1,7 +1,10 @@
+
 import { BrowserRouter, Routes, Route } from "react-router-dom"
+
 import ApiRouteMap from "./pages/ApiRouteMap"
 import Home from "./pages/Home"
 import Subscription from "./pages/Subscription"
+
 import AdminLayout from "./layouts/AdminLayout"
 import Dashboard from "./pages/admin/Dashboard"
 import Requests from "./pages/admin/Requests"
@@ -12,15 +15,18 @@ import Revenue from "./pages/admin/Revenue"
 import Organisations from "./pages/admin/Organisations"
 import OrganisationDetails from "./pages/admin/OrganisationDetails"
 import Profile from "./pages/admin/Profile"
+
 import Login from "./pages/auth/Login"
-import HeadDashboard from "./pages/head/Dashboard"
 import Register from "./pages/auth/Register"
+
+import HeadDashboard from "./pages/head/Dashboard"
 import HeadProtectedRoute from "./components/head/HeadProtectedRoute"
 import HeadLayout from "./layouts/HeadLayout"
 import Authorities from "./pages/head/Authorities"
 import Complaints from "./pages/head/Complaints"
 import Performance from "./pages/head/Performance"
 import Reports from "./pages/head/Reports"
+
 import SupervisorLayout from "./layouts/SupervisorLayout"
 import SupervisorDashboard from "./pages/supervisor/Dashboard"
 import SupervisorProtectedRoute from "./components/supervisor/SupervisorProtectedRoute"
@@ -29,11 +35,31 @@ function App() {
     return (
         <BrowserRouter>
             <main className="min-h-screen bg-black text-white">
+
                 <Routes>
+
                     <Route path="/" element={<Home />} />
                     <Route path="/subscription" element={<Subscription />} />
+
+                    {/* Authentication */}
                     <Route path="/login" element={<Login />} />
+
+                    {/* Public registration */}
                     <Route path="/register" element={<Register />} />
+
+                    {/* Dedicated Head registration */}
+                    <Route
+                        path="/head/register"
+                        element={<Register />}
+                    />
+
+                    {/* Invitation-only Supervisor registration */}
+                    <Route
+                        path="/supervisor/register"
+                        element={<Register />}
+                    />
+
+                    {/* Head Dashboard */}
                     <Route
                         path="/head"
                         element={
@@ -49,7 +75,7 @@ function App() {
                         <Route path="reports" element={<Reports />} />
                     </Route>
 
-
+                    {/* Supervisor Dashboard */}
                     <Route
                         path="/supervisor"
                         element={
@@ -58,9 +84,13 @@ function App() {
                             </SupervisorProtectedRoute>
                         }
                     >
-                        <Route path="dashboard" element={<SupervisorDashboard />} />
+                        <Route
+                            path="dashboard"
+                            element={<SupervisorDashboard />}
+                        />
                     </Route>
 
+                    {/* Admin */}
                     <Route path="/admin/login" element={<AdminLogin />} />
 
                     <Route
@@ -80,9 +110,11 @@ function App() {
                         <Route path="profile" element={<Profile />} />
                     </Route>
 
-
+                    {/* API Route Map */}
                     <Route path="/api-map" element={<ApiRouteMap />} />
+
                 </Routes>
+
             </main>
         </BrowserRouter>
     )

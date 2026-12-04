@@ -1,4 +1,7 @@
+
 import mongoose from "mongoose"
+import crypto from "crypto"
+
 import OrganisationRequest from "./organisationRequest.model.js"
 import Organisation from "../organisation/organisation.model.js"
 import RevenueTransaction from "../revenue/revenue.model.js"
@@ -129,6 +132,8 @@ export const rejectRequest = async (req, res) => {
     }
 }
 
+
+
 export const acceptRequest = async (req, res) => {
     const session = await mongoose.startSession()
 
@@ -168,6 +173,14 @@ export const acceptRequest = async (req, res) => {
         const staffCodeHash = hashCode(staffCode)
         const headCodeHash = hashCode(headCode)
 
+        // Generate single-use Head invitation
+        const headInvitationToken = crypto.randomBytes(32).toString("hex")
+        const headInvitationTokenHash = hashCode(headInvitationToken)
+
+        const headInvitationExpiresAt = new Date(
+            Date.now() + 24 * 60 * 60 * 1000
+        )
+
         await session.withTransaction(async () => {
             const organisationData = new Organisation({
                 name: request.organisationName,
@@ -179,6 +192,8 @@ export const acceptRequest = async (req, res) => {
                 citizenCodeHash,
                 staffCodeHash,
                 headCodeHash,
+                headInvitationTokenHash,
+                headInvitationExpiresAt,
                 approvedBy: req.user._id
             })
 
@@ -216,27 +231,59 @@ export const acceptRequest = async (req, res) => {
         let emailSent = true
 
         try {
+            const frontendUrl = process.env.FRONTEND_URL.replace(/\/$/, "")
+
+            const headRegistrationUrl =
+                `${frontendUrl}/head/register?token=${headInvitationToken}`
+
+            const emailHtml = `
+                <h2>Congratulations! Your organisation has been approved.</h2>
+
+                <p>Your organisation <strong>${request.organisationName}</strong>
+                has been approved on CivicConnect.</p>
+
+                <p><strong>Organisation ID:</strong> ${organisation._id}</p>
+
+                <h3>Registration Codes</h3>
+
+                <p><strong>Citizen Registration Code:</strong> ${citizenCode}</p>
+
+                <p><strong>Worker Registration Code:</strong> ${staffCode}</p>
+
+                <p><strong>Head Registration Code:</strong> ${headCode}</p>
+
+                <p>Please keep these codes secure.</p>
+
+                <hr />
+
+                <h3>Complete Your Head Account Registration</h3>
+
+                <p>Use the link below to register your Head account.
+                Your name, email and organisation details will be filled in automatically.</p>
+
+                <a href="${headRegistrationUrl}"
+                   style="
+                       display: inline-block;
+                       padding: 12px 20px;
+                       background-color: #2563eb;
+                       color: #ffffff;
+                       text-decoration: none;
+                       border-radius: 6px;
+                   ">
+                    Register as Organisation Head
+                </a>
+
+                <p>This invitation is single-use and expires in 24 hours.</p>
+
+                <p>If you did not expect this email, please contact CivicConnect support.</p>
+            `
+
             await sendEmail(
                 request.headDetails.email,
                 "CivicConnect - Organisation Approved",
-                `
-                    <h2>Congratulations! Your organisation has been approved.</h2>
-
-                    <p>Your organisation <strong>${request.organisationName}</strong>
-                    has been approved on CivicConnect.</p>
-
-                    <p><strong>Organisation ID:</strong> ${organisation._id}</p>
-
-                    <p><strong>Citizen Registration Code:</strong> ${citizenCode}</p>
-
-                    <p><strong>Worker Registration Code:</strong> ${staffCode}</p>
-
-                    <p><strong>Head Registration Code:</strong> ${headCode}</p>
-
-                    <p>Please keep these codes secure. They will be required
-                    during registration.</p>
-                `
+                emailHtml
             )
+
         } catch (emailError) {
             console.error("Approval email failed:", emailError)
             emailSent = false
@@ -247,6 +294,8 @@ export const acceptRequest = async (req, res) => {
         delete safeOrganisation.citizenCodeHash
         delete safeOrganisation.staffCodeHash
         delete safeOrganisation.headCodeHash
+        delete safeOrganisation.headInvitationTokenHash
+        delete safeOrganisation.headInvitationExpiresAt
 
         return res.status(200).json({
             success: true,

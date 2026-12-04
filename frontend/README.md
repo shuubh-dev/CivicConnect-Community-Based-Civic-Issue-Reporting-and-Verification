@@ -46,6 +46,7 @@ civicConnect/
 │   ├── package-lock.json
 │   ├── package.json
 │   └── server.js
+│
 ├── frontend/
 │   ├── public/
 │   │   ├── favicon.svg

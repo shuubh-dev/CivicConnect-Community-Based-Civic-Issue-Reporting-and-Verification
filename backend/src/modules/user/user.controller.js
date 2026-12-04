@@ -390,11 +390,12 @@ export const getRevenueTransactions = async (req, res) => {
     }
 }
 
+
 export const registerHead = async (req, res) => {
     const session = await mongoose.startSession()
 
     try {
-        const { verificationToken, password, confirmPassword } = req.body
+        const { verificationToken, password, confirmPassword } = req.body || {}
 
         if (!verificationToken || !password || !confirmPassword) {
             return res.status(400).json({
@@ -431,7 +432,12 @@ export const registerHead = async (req, res) => {
             })
         }
 
-        if (decoded.purpose !== "head-registration") {
+        if (
+            decoded.purpose !== "head-registration" ||
+            !decoded.organisationId ||
+            !decoded.email ||
+            !decoded.invitationTokenHash
+        ) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid verification token"
@@ -444,20 +450,24 @@ export const registerHead = async (req, res) => {
             const organisation = await Organisation.findOne({
                 _id: decoded.organisationId,
                 status: "active",
-                headUser: null
-            }).session(session)
+                headUser: null,
+                headInvitationTokenHash: decoded.invitationTokenHash,
+                headInvitationExpiresAt: { $gt: new Date() }
+            })
+                .select("+headInvitationTokenHash +headInvitationExpiresAt")
+                .session(session)
 
             if (!organisation) {
                 const error = new Error(
-                    "Organisation is unavailable or Head is already registered"
+                    "Invitation is invalid, expired or already used"
                 )
                 error.statusCode = 400
                 throw error
             }
 
             if (
-                organisation.headDetails.email.toLowerCase() !==
-                decoded.email.toLowerCase()
+                organisation.headDetails.email.trim().toLowerCase() !==
+                decoded.email
             ) {
                 const error = new Error("Email verification failed")
                 error.statusCode = 401
@@ -469,14 +479,16 @@ export const registerHead = async (req, res) => {
             }).session(session)
 
             if (existingUser) {
-                const error = new Error("An account with this email already exists")
+                const error = new Error(
+                    "An account with this email already exists"
+                )
                 error.statusCode = 409
                 throw error
             }
 
             const [user] = await User.create([{
                 name: organisation.headDetails.name,
-                email: organisation.headDetails.email,
+                email: decoded.email,
                 phone: organisation.headDetails.phone || null,
                 password,
                 platformRole: "user",
@@ -489,11 +501,15 @@ export const registerHead = async (req, res) => {
                 {
                     _id: organisation._id,
                     status: "active",
-                    headUser: null
+                    headUser: null,
+                    headInvitationTokenHash: decoded.invitationTokenHash,
+                    headInvitationExpiresAt: { $gt: new Date() }
                 },
                 {
                     $set: {
-                        headUser: user._id
+                        headUser: user._id,
+                        headInvitationTokenHash: null,
+                        headInvitationExpiresAt: null
                     }
                 },
                 {
@@ -556,8 +572,6 @@ export const registerHead = async (req, res) => {
         await session.endSession()
     }
 }
-
-
 
 export const headLogin = async (req, res) => {
     try {
@@ -668,45 +682,44 @@ export const headLogout = (req, res) => {
 }
 
 
+
+
+
+
 export const verifyHeadDetails = async (req, res) => {
     try {
-        const { email, organisationCode } = req.body
+        const { token } = req.body || {}
 
-        if (!email || !organisationCode) {
+        if (!token) {
             return res.status(400).json({
                 success: false,
-                message: "Email and organisation code are required"
+                message: "Invitation token is required"
             })
         }
 
-        const normalizedEmail = email.trim().toLowerCase()
-
         const organisation = await Organisation.findOne({
-            headCodeHash: hashCode(organisationCode.trim()),
+            headInvitationTokenHash: hashCode(token),
+            headInvitationExpiresAt: { $gt: new Date() },
             status: "active",
             headUser: null
-        })
+        }).select("+headInvitationTokenHash +headInvitationExpiresAt")
 
         if (!organisation) {
             return res.status(400).json({
                 success: false,
-                message: "Invalid organisation code or organisation is unavailable"
+                message: "Invitation is invalid, expired or already used"
             })
         }
 
-        if (
-            organisation.headDetails.email?.toLowerCase() !== normalizedEmail
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Email does not match the registered Head email"
-            })
-        }
+        const normalizedEmail = organisation.headDetails.email
+            .trim()
+            .toLowerCase()
 
         const verificationToken = jwt.sign(
             {
-                email: normalizedEmail,
                 organisationId: organisation._id,
+                email: normalizedEmail,
+                invitationTokenHash: organisation.headInvitationTokenHash,
                 purpose: "head-registration"
             },
             process.env.JWT_SECRET,
@@ -715,18 +728,25 @@ export const verifyHeadDetails = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Organisation details verified successfully",
-            verificationToken
+            message: "Invitation verified successfully",
+            verificationToken,
+            head: {
+                name: organisation.headDetails.name,
+                email: normalizedEmail,
+                organisation: organisation.name
+            }
         })
 
     } catch (error) {
+        console.error(error)
+
         return res.status(500).json({
             success: false,
-            message: "Failed to verify details",
-            error: error.message
+            message: "Failed to verify Head invitation"
         })
     }
 }
+
 
 
 export const verifySupervisorInvitation = async (req, res) => {

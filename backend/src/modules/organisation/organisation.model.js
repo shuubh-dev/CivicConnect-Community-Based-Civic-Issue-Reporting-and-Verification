@@ -87,6 +87,19 @@ const organisationSchema = new mongoose.Schema({
         default: null
     },
 
+    // Head invitation
+    headInvitationTokenHash: {
+        type: String,
+        default: null,
+        select: false
+    },
+
+    headInvitationExpiresAt: {
+        type: Date,
+        default: null,
+        select: false
+    },
+
     request: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "OrganisationRequest",

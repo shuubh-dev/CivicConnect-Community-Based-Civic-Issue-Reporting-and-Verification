@@ -1,7 +1,6 @@
 
 import { useState } from "react"
-import { Link } from "react-router-dom"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { headLogin } from "../../api/auth.api"
 import { supervisorLogin } from "../../api/supervisor.api"
 
