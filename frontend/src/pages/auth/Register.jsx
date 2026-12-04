@@ -23,7 +23,6 @@ const Register = () => {
     const invitationToken = searchParams.get("token")
 
     const [step, setStep] = useState(1)
-
     const [verificationToken, setVerificationToken] = useState("")
 
     const [headDetails, setHeadDetails] = useState(null)
@@ -171,76 +170,6 @@ const Register = () => {
                 className="w-full rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-sm text-neutral-300 outline-none"
             />
         </div>
-    )
-
-    // Shared password form
-    const PasswordForm = () => (
-        <form onSubmit={handleRegister} className="space-y-5">
-
-            <div>
-                <label
-                    htmlFor="accountPassword"
-                    className="mb-2 block text-sm font-medium text-neutral-300"
-                >
-                    Create Password
-                </label>
-
-                <div className="relative">
-                    <input
-                        id="accountPassword"
-                        type={showPassword ? "text" : "password"}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Create a password"
-                        autoComplete="new-password"
-                        minLength={8}
-                        required
-                        className="w-full rounded-lg border border-white/15 bg-black px-4 py-3 pr-16 text-sm outline-none transition placeholder:text-neutral-600 focus:border-emerald-500"
-                    />
-
-                    <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-neutral-500 hover:text-white"
-                    >
-                        {showPassword ? "Hide" : "Show"}
-                    </button>
-                </div>
-            </div>
-
-            <div>
-                <label
-                    htmlFor="confirmPassword"
-                    className="mb-2 block text-sm font-medium text-neutral-300"
-                >
-                    Confirm Password
-                </label>
-
-                <input
-                    id="confirmPassword"
-                    type={showPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your password"
-                    autoComplete="new-password"
-                    required
-                    className="w-full rounded-lg border border-white/15 bg-black px-4 py-3 text-sm outline-none transition placeholder:text-neutral-600 focus:border-emerald-500"
-                />
-            </div>
-
-            {error && (
-                <p className="text-sm text-red-400">{error}</p>
-            )}
-
-            <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-lg bg-white py-3 font-semibold text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-                {loading ? "Creating Account..." : "Create Account"}
-            </button>
-
-        </form>
     )
 
     // Public registration page
@@ -427,7 +356,72 @@ const Register = () => {
 
                         {/* Password Creation */}
                         {step === 3 && invitationVerified && (
-                            <PasswordForm />
+                            <form onSubmit={handleRegister} className="space-y-5">
+
+                                <div>
+                                    <label
+                                        htmlFor="accountPassword"
+                                        className="mb-2 block text-sm font-medium text-neutral-300"
+                                    >
+                                        Create Password
+                                    </label>
+
+                                    <div className="relative">
+                                        <input
+                                            id="accountPassword"
+                                            type={showPassword ? "text" : "password"}
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            placeholder="Create a password"
+                                            autoComplete="new-password"
+                                            minLength={8}
+                                            required
+                                            className="w-full rounded-lg border border-white/15 bg-black px-4 py-3 pr-16 text-sm outline-none transition placeholder:text-neutral-600 focus:border-emerald-500"
+                                        />
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-neutral-500 hover:text-white"
+                                        >
+                                            {showPassword ? "Hide" : "Show"}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label
+                                        htmlFor="confirmPassword"
+                                        className="mb-2 block text-sm font-medium text-neutral-300"
+                                    >
+                                        Confirm Password
+                                    </label>
+
+                                    <input
+                                        id="confirmPassword"
+                                        type={showPassword ? "text" : "password"}
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        placeholder="Confirm your password"
+                                        autoComplete="new-password"
+                                        required
+                                        className="w-full rounded-lg border border-white/15 bg-black px-4 py-3 text-sm outline-none transition placeholder:text-neutral-600 focus:border-emerald-500"
+                                    />
+                                </div>
+
+                                {error && (
+                                    <p className="text-sm text-red-400">{error}</p>
+                                )}
+
+                                <button
+                                    type="submit"
+                                    disabled={loading}
+                                    className="w-full rounded-lg bg-white py-3 font-semibold text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {loading ? "Creating Account..." : "Create Account"}
+                                </button>
+
+                            </form>
                         )}
 
                         {/* Login Link */}
