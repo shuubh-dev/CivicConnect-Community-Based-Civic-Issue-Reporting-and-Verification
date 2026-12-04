@@ -16,7 +16,8 @@ civicConnect/
 │   │   │   ├── authority/
 │   │   │   │   ├── authority.controller.js
 │   │   │   │   ├── authority.model.js
-│   │   │   │   └── authority.routes.js
+│   │   │   │   ├── authority.routes.js
+│   │   │   │   └── supervisor.routes.js
 │   │   │   ├── complaint/
 │   │   │   │   ├── complaint.controller.js
 │   │   │   │   ├── complaint.model.js
@@ -57,7 +58,8 @@ civicConnect/
 │   │   │   ├── auth.api.js
 │   │   │   ├── axios.api.js
 │   │   │   ├── head.api.js
-│   │   │   └── organisationRequest.api.js
+│   │   │   ├── organisationRequest.api.js
+│   │   │   └── supervisor.api.js
 │   │   ├── components/
 │   │   │   ├── admin/
 │   │   │   │   ├── AdminNavbar.jsx
@@ -65,6 +67,9 @@ civicConnect/
 │   │   │   ├── head/
 │   │   │   │   ├── HeadNavbar.jsx
 │   │   │   │   └── HeadProtectedRoute.jsx
+│   │   │   ├── supervisor/
+│   │   │   │   ├── SupervisorNavbar.jsx
+│   │   │   │   └── SupervisorProtectedRoute.jsx
 │   │   │   └── subscription/
 │   │   │       ├── ApplicationSuccess.jsx
 │   │   │       ├── BoundaryVerification.jsx
@@ -74,7 +79,8 @@ civicConnect/
 │   │   │       └── SubscriptionAgreement.jsx
 │   │   ├── layouts/
 │   │   │   ├── AdminLayout.jsx
-│   │   │   └── HeadLayout.jsx
+│   │   │   ├── HeadLayout.jsx
+│   │   │   └── SupervisorLayout.jsx
 │   │   ├── pages/
 │   │   │   ├── admin/
 │   │   │   │   ├── AdminLogin.jsx
@@ -94,6 +100,8 @@ civicConnect/
 │   │   │   │   ├── Dashboard.jsx
 │   │   │   │   ├── Performance.jsx
 │   │   │   │   └── Reports.jsx
+│   │   │   ├── supervisor/
+│   │   │   │   └── Dashboard.jsx
 │   │   │   ├── ApiRouteMap.jsx
 │   │   │   ├── Home.jsx
 │   │   │   └── Subscription.jsx
